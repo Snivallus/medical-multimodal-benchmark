@@ -145,6 +145,8 @@ def check_conflict_results(records, conflicts, version, digest, custom, source):
         if row.get("input_mode", "photo") != "photo":
             raise ValueError(f"{source}: {row_id} is a text-only control, not an image-based conflict result")
         conflict = conflicts.get(row_id)
+        if conflict is not None and conflict.get('scoring_eligible') is False:
+            raise ValueError(f"{source}: {row_id} is quarantined and has no scoreable gold label")
         if (
             conflict is None
             or row["source_item"] != conflict["source_item"]
@@ -513,6 +515,24 @@ def main():
             lines.append("- T3 子集不可用（未提供与本版对应的文本充分性审查）。")
         lines.append("")
 
+        risk_ids = {
+            key for key, item in items.items()
+            if item.get('image_quality', {}).get('visual_gap_eligible') is False
+        }
+        if risk_ids:
+            screened = summarise_items([r for r in records if r['item_id'] not in risk_ids], levels)
+            omitted = sorted(key for key, _ in metrics['pairs'] if key in risk_ids)
+            lines += [
+                "### 已知图像质量风险敏感性分析", "",
+                "全题统计为描述性结果，不能将低清图片造成的失分直接解释为未看图或视觉能力差。",
+                f"本版标记 {len(risk_ids)} 道低清风险题；本次可配对结果中排除 {len(omitted)} 道。",
+                f"排除已知风险后的配对 Δ = **{signed(screened['delta'])}** "
+                f"(95% CI {interval(screened['ci'])}, n = {len(screened['pairs'])})。",
+                "该筛选只排除已经记录的风险，不代表剩余题目已获得专家可读性认证。", "",
+            ]
+            if omitted:
+                lines += ["本次排除：" + "、".join(f"`{key}`" for key in omitted) + "。", ""]
+
         if metrics["pairs"]:
             text_b = {
                 record["item_id"]: record["score"]
@@ -549,9 +569,18 @@ def main():
             lines.append("")
 
         if conflict_metrics:
+            quarantined = sum(r.get('scoring_eligible') is False for r in conflict_items.values())
+            risk_groups = {
+                r['pair_id'] for r in conflict_items.values()
+                if r.get('scoring_eligible') is not False and r.get('quality_limited_sources')
+            }
+            risk_conflicts = {
+                key for key, r in conflict_items.items() if r.get('pair_id') in risk_groups
+            }
             lines += [
                 "### 图文冲突",
                 "",
+                *([f"题库有 {quarantined} 条隔离记录，不进入分母；以下结果仅描述试验性可评分标签，未经独立专家裁定。", ""] if quarantined else []),
                 f"accuracy = **{conflict_metrics['accuracy']:.3f}** "
                 f"({conflict_metrics['n']} scored, {conflict_metrics['failed']} call failures, "
                 f"{conflict_metrics['truncated']} truncated)",
@@ -586,6 +615,13 @@ def main():
                 lines.append(f"| {label} | {cells} |")
 
             lines.append("")
+            if risk_groups:
+                sensitive = summarise_conflicts([r for r in conflicts if r['conflict_id'] not in risk_conflicts])
+                lines += [
+                    f"已知低清来源敏感性分析：整组排除 {len(risk_groups)} 组；"
+                    f"accuracy = {sensitive['accuracy']:.3f} (n = {sensitive['n']})。",
+                    "排除范围同时检查文本源病例与实际配图来源；保留每组的三类均衡。", "",
+                ]
 
     if not overview:
         parser.error(f"no evaluation rows under {results_dir}")

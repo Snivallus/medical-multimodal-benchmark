@@ -504,7 +504,7 @@ def evaluate_item(item, variants, model, original_text, retries=3, max_tokens=25
     return records
 
 
-def summarise(records):
+def summarise(records, quality_exclude=()):
     """Aggregate scores and print the headline numbers."""
 
     # Failed calls are reported separately, never averaged in.
@@ -546,6 +546,13 @@ def summarise(records):
 
         print(f"\ndelta_acc (photo - text_b): {mean_delta:+.3f}")
         print(f"items with delta>0: {positive}/{len(shared)} | delta=0: {zero} | delta<0: {negative}")
+        if quality_exclude:
+            retained = [key for key in shared if key not in quality_exclude]
+            delta = sum(photo[key] - text[key] for key in retained) / len(retained) if retained else None
+            print(f"known image-quality risks excluded: {len(shared)-len(retained)} paired items")
+            print(f"delta without known risks: {delta:+.3f} (n={len(retained)})" if delta is not None
+                  else "delta without known risks: unavailable (n=0)")
+            print("Both deltas are descriptive; neither alone establishes a visual-ability deficit.")
 
 
 def evaluate_conflict(record, model, retries=3, max_tokens=8192, text_only=False):
@@ -869,7 +876,11 @@ def main():
 
     write_jsonl(output, all_records)
 
-    summarise(all_records)
+    quality_exclude = {
+        item['item_id'] for item in items
+        if item.get('image_quality', {}).get('visual_gap_eligible') is False
+    }
+    summarise(all_records, quality_exclude)
     print(f"\nresults -> {output} | {time.time() - started:.0f}s")
 
 
@@ -885,6 +896,11 @@ def run_conflicts(args):
             line = line.strip()
             if line:
                 records.append(json.loads(line))
+
+    quarantined = sum(row.get('scoring_eligible') is False for row in records)
+    records = [row for row in records if row.get('scoring_eligible') is not False]
+    if quarantined:
+        print(f"[quality] skipped {quarantined} quarantined conflict records before --limit")
 
     if args.limit is not None:
         records = records[: args.limit]
@@ -954,6 +970,11 @@ def run_conflicts(args):
     write_jsonl(output, results)
 
     summarise_conflicts(results)
+    risk_groups = {row['pair_id'] for row in records if row.get('quality_limited_sources')}
+    if risk_groups:
+        risk_ids = {row['conflict_id'] for row in records if row.get('pair_id') in risk_groups}
+        print(f"\nSensitivity analysis: exclude {len(risk_groups)} groups with known low-quality sources")
+        summarise_conflicts([row for row in results if row['conflict_id'] not in risk_ids])
     print(f"\nresults -> {output} | {time.time() - started:.0f}s")
 
     return 0

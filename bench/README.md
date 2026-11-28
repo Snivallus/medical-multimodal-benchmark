@@ -3,11 +3,13 @@
 `bench/data/` 是已冻结的数据集，随仓库分发，**clone 下来就能评测**：不需要爬虫、不需要上游语料、不需要出题脚本，也不需要任何构建步骤。
 
 - **100 道不定项选择题**：每题 1–3 个正确诊断 + 3 个干扰项（选项 A–F），配 1–4 张影像/病理/内镜/临床照片；
-- **300 条图文冲突三分类题**：每道诊断题对应三个图文判断（100 支持 / 100 反驳 / 100 信息不足）；
+- **300 条图文冲突候选记录**：按问题清单复核后，39 条（13 组）已隔离；默认评测 **261 条**（支持 / 反驳 / 信息不足各 87 条）；
 - 100 个源病例的原文（`cases.jsonl`），供 `text_a` 口径使用；
 - 题图数量、总大小与文件哈希见 [`data/MANIFEST.json`](data/MANIFEST.json)。
 
 本版保留或修订 63 道原题，另从上游病例库纳入 37 道新题。逐题取舍、视觉证据与新题来源见 [`CURATION_V2.md`](CURATION_V2.md)。[`REVIEW.md`](REVIEW.md) 和 [`TEXT_AUDIT.md`](TEXT_AUDIT.md) 记录的是旧版审查。
+
+2026-11-28 的问题清单处理、12 道低清风险题去留和旧冲突 ID 对照见 [`ISSUE_CHECKLIST.md`](ISSUE_CHECKLIST.md)，当前 100 组冲突题的逐组依据见 [`CONFLICT_REVIEW.md`](CONFLICT_REVIEW.md)。本版标签为助手视觉初筛后的试验性标注，尚未经独立临床专家裁定。
 
 ---
 
@@ -25,11 +27,15 @@ bench/
 ├── run_vlm_eval.py     # 本地 vLLM 起服务并批量跑三模型
 ├── data/
 │   ├── items.jsonl             # 100 题
-│   ├── conflict_items.jsonl    # 300 条冲突题
+│   ├── conflict_items.jsonl    # 300 条候选，默认评分261条
 │   ├── cases.jsonl             # 100 个源病例的原始记录（text_a 用）
 │   ├── MANIFEST.json           # 计数 + 每个文件的 sha256
 │   └── images/<case>/          # 181 张图，约 59.3 MB
 ├── CURATION_V2.md      # 本版逐题取舍、来源与标注依据
+├── ISSUE_CHECKLIST.md  # 问题清单处理、低清风险及验证结果
+├── CONFLICT_REVIEW.md  # 当前100组冲突的逐组可见依据和隔离理由
+├── LEGACY_CONFLICT_MAP.md # 旧84条反驳记录与新组的对照
+├── test_quality_controls.py # 隔离与质量统计的回归测试
 ├── RESULTS.md          # 旧版三模型评测报告
 ├── REVIEW.md           # 数据审查档案（历史，见文末说明）
 ├── TEXT_AUDIT.md       # 逐题文本充分性审查（哪些题不看图也能答，附修复记录）
@@ -84,9 +90,11 @@ $$\Delta\mathrm{acc}_i=\mathrm{acc}_i(\text{图文})-\mathrm{acc}_i(\text{纯文
 - 各变体的平均分与**主要诊断命中率**（正确项里的第一个诊断是否被选中）；
 - `delta_acc (photo - text_b)`，以及 `Δ>0` / `Δ=0` / `Δ<0` 的题目数。
 
-两个纯文本条件都要报：**`text_b`（主指标）**用改写后的文本，图像成为唯一信息源，直接测"到底看没看图"；**`text_a`（严格对照）**照搬病例原文，对应 proposal 字面口径。
+两个纯文本条件都要报：**`text_b`（主指标）**用改写后的文本衡量增加图像后的变化；题干仍可能有诊断线索，差值本身不能证明模型是否看图。**`text_a`（严格对照）**照搬病例原文，对应 proposal 字面口径。
 
-冲突题（`--mode conflicts`）覆盖全部 100 个诊断病例并报告三分类准确率与混淆矩阵。每个病例提供固定的临床文本和诊断或征象。支持项配同一病例的图，反驳项配能显示相反证据的近邻病例图，信息不足项配来自相关病例但缺少判别证据的图。模型只能看到文字与配图。每组三条共享相同可见文本。
+7 道保留的小图题标为 `status=pilot_quality_limited`，带有 `image_quality.visual_gap_eligible=false`。诊断题仍保留 100 题的描述性结果；汇总报告另列排除这 7 题后的配对差值及区间，不能将其低分用于证明模型视觉能力差。旧版 T1/T2/T3 评级只作历史线索，不自动沿用至修订题。
+
+冲突候选记录覆盖全部 100 个诊断病例，默认评分覆盖其中 87 组。每组提供固定的临床文本和诊断或征象。支持项配同一病例的图，反驳项要求目标部位和判别形态可见，信息不足项缺少判别证据。13 组的原反驳已保守改为信息不足并整组隔离，等待专科复核；不能进入训练或准确率分母。模型只能看到文字与配图。可评分组每组三条共享相同可见文本，三类各一条。
 
 ---
 
@@ -99,7 +107,7 @@ python bench/evaluate.py --variants photo,text_b,text_a
 # 冒烟测试：先跑 5 题
 python bench/evaluate.py --limit 5 --variants photo,text_b
 
-# 图文冲突三分类
+# 图文冲突三分类（自动排除39条隔离记录，261次调用）
 python bench/evaluate.py --mode conflicts
 
 # 冲突题遮图对照，默认写入独立输出文件

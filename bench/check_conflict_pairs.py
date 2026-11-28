@@ -47,6 +47,14 @@ def check_pairs(data):
             f"{item_id}: invalid options or gold answers",
         )
         require(item.get("trap_types"), f"{item_id}: missing trap types")
+        quality = item.get('image_quality')
+        if quality:
+            require(item['status'] == 'pilot_quality_limited'
+                    and quality.get('reason') and quality.get('images')
+                    and quality.get('expert_adjudicated') is False,
+                    f"{item_id}: image-quality review is incomplete")
+            require(quality['visual_gap_eligible'] is False,
+                    f"{item_id}: limited-resolution item must be excluded from visual-gap inference")
 
     require(len(conflicts) == len({row["conflict_id"] for row in conflicts}) == 300,
             "expected 300 distinct conflict questions")
@@ -62,6 +70,22 @@ def check_pairs(data):
                 f"{row_id}: invalid label")
         require(bool(row["claimed_diagnosis"].strip() and row["rationale"].strip()),
                 f"{row_id}: missing claim or evidence")
+        screening = row.get('screening', {})
+        require(type(row.get('scoring_eligible')) is bool
+                and screening.get('reviewer') == 'assistant_visual_screen'
+                and screening.get('expert_adjudicated') is False
+                and screening.get('reason'), f"{row_id}: missing or overstated screening")
+        if row['scoring_eligible']:
+            require(row['status'] == 'pilot_screened'
+                    and screening.get('decision') == 'pilot_eligible',
+                    f"{row_id}: scoreable row has incompatible review status")
+            if label == '反驳':
+                require(screening.get('target_coverage') == 'visible',
+                        f"{row_id}: refutation needs visible target evidence")
+        else:
+            require(row['status'] == 'quarantined'
+                    and screening.get('decision') == 'quarantine_group',
+                    f"{row_id}: quarantined row has incompatible review status")
         require((image_case == row["text_case_id"]) == (label == "支持"),
                 f"{row_id}: support must use its own image and other labels must swap cases")
         require(row["source_uid"] == f"with_images:{image_case}",
@@ -91,21 +115,34 @@ def check_pairs(data):
 
     require(len(groups) == 100, "expected 100 matched groups")
     text_labels = defaultdict(Counter)
+    active_count = 0
     for pair_id, group in groups.items():
-        require(Counter(row["label"] for row in group) == Counter(LABELS),
-                f"{pair_id}: expected one record per label")
+        require(len(group) == 3, f"{pair_id}: expected three candidate records")
+        eligible = {row['scoring_eligible'] for row in group}
+        require(len(eligible) == 1, f"{pair_id}: isolate complete matched groups")
+        if True in eligible:
+            require(Counter(row["label"] for row in group) == Counter(LABELS),
+                    f"{pair_id}: expected one scoreable record per label")
+            active_count += len(group)
+        else:
+            require(Counter(row["label"] for row in group) == Counter({'支持': 1, '信息不足': 2})
+                    and sum(row['screening'].get('previous_label') == '反驳' for row in group) == 1,
+                    f"{pair_id}: quarantine must retain the corrected refutation audit")
         require(len({row["case_id"] for row in group}) == len(LABELS),
                 f"{pair_id}: expected three distinct image cases")
         text_keys = {(row["stem"], row["claimed_diagnosis"]) for row in group}
         require(len(text_keys) == 1, f"{pair_id}: text varies with the label")
-        text_labels[text_keys.pop()].update(row["label"] for row in group)
+        if True in eligible:
+            text_labels[text_keys.pop()].update(row["label"] for row in group)
 
     best_text_only = sum(max(counts.values()) for counts in text_labels.values())
+    require(active_count > 0, 'no scoreable matched groups remain')
     text_cases = {row["text_item"] for row in conflicts}
     require(text_cases == set(by_id), "not every diagnosis question has a matched group")
     print(f"100 diagnosis questions · 300 conflict questions · {len(text_cases)} text cases")
-    print(f"Best deterministic text-only score: {best_text_only}/{len(conflicts)} "
-          f"({best_text_only / len(conflicts):.1%})")
+    print(f"Scoreable pilot records: {active_count}; quarantined: {len(conflicts)-active_count}")
+    print(f"Best deterministic text-only score on scoreable groups: {best_text_only}/{active_count} "
+          f"({best_text_only / active_count:.1%})")
 
 
 def main():
