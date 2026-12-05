@@ -29,7 +29,7 @@ class QualityControlsTest(unittest.TestCase):
                 source, output = Path(temp)/'source.jsonl', Path(temp)/'out.jsonl'
                 evaluate.write_jsonl(source, [held, active])
                 args = Namespace(conflicts=str(source), output=str(output), limit=1,
-                                 model='test-stub', max_tokens=16, resume=False,
+                                 model='test-stub', max_tokens=16, retries=1, resume=False,
                                  conflict_text_only=text_only)
                 def fake_call(row, *args, **kwargs):
                     self.assertEqual(row['conflict_id'], active['conflict_id'])

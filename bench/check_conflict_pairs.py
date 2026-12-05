@@ -25,8 +25,8 @@ def check_pairs(data):
     conflicts = read_rows(data, "conflict_items.jsonl")
     by_id = {item["item_id"]: item for item in items}
     sources = {case["case_idx"]: case for case in cases}
-    require(len(items) == len(by_id) == len(cases) == len(sources) == 100,
-            "expected 100 distinct questions and source cases")
+    require(len(items) == len(by_id) == len(cases) == len(sources) and items,
+            "questions, ids and source cases must be unique and nonempty")
     require({item["case_id"] for item in items} == set(sources),
             "question and source case IDs differ")
     for item in items:
@@ -56,8 +56,8 @@ def check_pairs(data):
             require(quality['visual_gap_eligible'] is False,
                     f"{item_id}: limited-resolution item must be excluded from visual-gap inference")
 
-    require(len(conflicts) == len({row["conflict_id"] for row in conflicts}) == 300,
-            "expected 300 distinct conflict questions")
+    require(len(conflicts) == len({row["conflict_id"] for row in conflicts}) == 3 * len(items),
+            "every question needs its three candidate records")
     groups = defaultdict(list)
     image_root = (data / "images").resolve()
     for row in conflicts:
@@ -113,7 +113,9 @@ def check_pairs(data):
                     f"{row_id}: missing image {path}")
         groups[row["pair_id"]].append(row)
 
-    require(len(groups) == 100, "expected 100 matched groups")
+    require(len(groups) == len(items),
+            f"{len(groups)} matched groups for {len(items)} questions; "
+            "dropping a question has to drop its whole group")
     text_labels = defaultdict(Counter)
     active_count = 0
     for pair_id, group in groups.items():
@@ -139,7 +141,8 @@ def check_pairs(data):
     require(active_count > 0, 'no scoreable matched groups remain')
     text_cases = {row["text_item"] for row in conflicts}
     require(text_cases == set(by_id), "not every diagnosis question has a matched group")
-    print(f"100 diagnosis questions · 300 conflict questions · {len(text_cases)} text cases")
+    print(f"{len(items)} diagnosis questions · {len(conflicts)} conflict questions · "
+          f"{len(text_cases)} text cases")
     print(f"Scoreable pilot records: {active_count}; quarantined: {len(conflicts)-active_count}")
     print(f"Best deterministic text-only score on scoreable groups: {best_text_only}/{active_count} "
           f"({best_text_only / active_count:.1%})")

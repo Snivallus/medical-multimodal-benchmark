@@ -415,6 +415,17 @@ def parse_verdict(text):
     return None
 
 
+def retry_delay(attempt):
+    """Wait longer than last time: throttled backends ask for a whole minute.
+
+    A fixed two-second budget burns every attempt while the quota window is
+    still shut, which is exactly how a 429 turns into a silently ``excluded``
+    row. Five, ten, twenty ... seconds up to a minute actually outlast it.
+    """
+
+    return min(60, 5 * 2 ** attempt)
+
+
 def evaluate_item(item, variants, model, original_text, retries=3, max_tokens=256):
     """Evaluate one item on every requested variant."""
 
@@ -470,7 +481,7 @@ def evaluate_item(item, variants, model, original_text, retries=3, max_tokens=25
             except Exception as exc:
                 error = str(exc)
                 if attempt < retries - 1:
-                    time.sleep(2 ** attempt)
+                    time.sleep(retry_delay(attempt))
 
         score = medical.score_selection(correct_ids, selected) if selected else 0.0
         hit = medical.main_diagnosis_hit(main_option_id, selected)
@@ -493,6 +504,9 @@ def evaluate_item(item, variants, model, original_text, retries=3, max_tokens=25
                 # can spend the whole budget before it reaches the JSON.
                 "finish_reason": finish_reason,
                 "truncated": finish_reason == "length",
+                # A targeted rerun with a bigger budget has to be tellable
+                # apart from the rows it replaces.
+                "max_tokens": max_tokens,
                 "latency_s": round(time.time() - started, 2),
                 # A call that never succeeded must not be counted as a wrong
                 # answer: it would silently deflate the score of that variant.
@@ -598,7 +612,7 @@ def evaluate_conflict(record, model, retries=3, max_tokens=8192, text_only=False
         except Exception as exc:
             error = str(exc)
             if attempt < retries - 1:
-                time.sleep(2 ** attempt)
+                time.sleep(retry_delay(attempt))
 
     verdict = parse_verdict(answer) if answer is not None else None
 
@@ -617,6 +631,7 @@ def evaluate_conflict(record, model, retries=3, max_tokens=8192, text_only=False
         "parse_ok": verdict is not None,
         "finish_reason": finish_reason,
         "truncated": finish_reason == "length",
+        "max_tokens": max_tokens,
         "latency_s": round(time.time() - started, 2),
         "excluded": error is not None,
         "error": error,
@@ -695,7 +710,7 @@ def resume_records(path, resume, identity):
     rows = read_jsonl(path) if resume else []
     if any(any(row.get(key) != value for key, value in identity.items()) for row in rows):
         raise SystemExit(
-            f"{path} contains results for a different dataset or input condition. "
+            f"{path} contains results for a different dataset, model or input condition. "
             "Set a fresh --output path before running again."
         )
     if resume:
@@ -714,7 +729,7 @@ def main():
         action="store_true",
         help="run the conflict task without images as a wording-only control",
     )
-    parser.add_argument("--output", help="per-answer JSONL (default: bench/results/_v2/<mode>.jsonl)")
+    parser.add_argument("--output", help="per-answer JSONL (default: bench/results/_v2/<model>/<mode>.jsonl)")
     parser.add_argument("--model", default=None, help="model id (defaults to LLM_MODEL)")
     parser.add_argument("--base-url", default=None, help="override LLM_BASE_URL")
     parser.add_argument("--api-key", default=None, help="override LLM_API_KEY")
@@ -753,6 +768,13 @@ def main():
         help="generation budget per call (raise it for thinking models)",
     )
     parser.add_argument(
+        "--retries",
+        type=int,
+        default=3,
+        help="attempts per call before the row is marked excluded (default: 3); "
+        "a throttled endpoint needs more, one attempt waits five, ten, twenty ... seconds",
+    )
+    parser.add_argument(
         "--resume",
         action="store_true",
         help="keep finished rows in --output and only ask the missing ones",
@@ -760,6 +782,10 @@ def main():
     args = parser.parse_args()
     if args.conflict_text_only and args.mode != "conflicts":
         parser.error("--conflict-text-only requires --mode conflicts")
+    if args.retries < 1:
+        parser.error("--retries must be at least 1")
+    if args.max_tokens < 1:
+        parser.error("--max-tokens must be at least 1")
 
     IMAGE_ROOT = Path(args.image_root)
     IMAGE_MAX_PIXELS = args.max_image_pixels
@@ -779,8 +805,13 @@ def main():
         )
 
     if args.output is None:
+        # One directory per model, because report_eval.py reads
+        # ``results/_v2/<model>/{items,conflicts}.jsonl`` and a flat file would
+        # silently never be summarised. Model ids with a slash (``org/model``)
+        # must not become a nested path.
         output_name = "conflicts_text_only" if args.conflict_text_only else args.mode
-        args.output = str(RESULTS / f"{output_name}.jsonl")
+        model_dir = re.sub(r"[^A-Za-z0-9._-]+", "-", args.model or llm.model_name()).strip("-")
+        args.output = str(RESULTS / (model_dir or "model") / f"{output_name}.jsonl")
     if args.mode == "conflicts":
         return run_conflicts(args)
 
@@ -814,7 +845,7 @@ def main():
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    identity = dataset_identity(args.items, ITEMS)
+    identity = dataset_identity(args.items, ITEMS, model=args.model or llm.model_name())
     existing = resume_records(output, args.resume, identity)
 
     # Only a successful call is a finished row: a row marked ``excluded`` is a
@@ -846,6 +877,7 @@ def main():
                 todo,
                 args.model,
                 originals.get(item["case_id"], ""),
+                retries=args.retries,
                 max_tokens=args.max_tokens,
             )
 
@@ -914,7 +946,10 @@ def run_conflicts(args):
     output.parent.mkdir(parents=True, exist_ok=True)
 
     identity = dataset_identity(
-        path, CONFLICTS, input_mode="text_only" if args.conflict_text_only else "photo"
+        path,
+        CONFLICTS,
+        input_mode="text_only" if args.conflict_text_only else "photo",
+        model=args.model or llm.model_name(),
     )
     existing = resume_records(output, args.resume, identity)
 
@@ -941,6 +976,7 @@ def run_conflicts(args):
             result = evaluate_conflict(
                 record,
                 args.model,
+                retries=args.retries,
                 max_tokens=args.max_tokens,
                 text_only=args.conflict_text_only,
             )

@@ -31,6 +31,15 @@ bench/results/_*/
 !bench/results/summary.md
 !bench/results/README.md
 
+# The v2 runs sit one level deeper (bench/results/_v2/<model>/). Track the
+# final per-model rows and the summary there, but keep --smoke runs local.
+!bench/results/_v2/
+!bench/results/_v2/*/
+!bench/results/_v2/*/items.jsonl
+!bench/results/_v2/*/conflicts.jsonl
+!bench/results/_v2/summary.md
+bench/results/_v2/_*/
+
 # Course presentation decks: HTML visual aids for the midterm, with slide assets
 # copied from the template and figures taken from bench/data/images. Nothing here
 # is needed to reproduce the benchmark, so it stays out of the repo.

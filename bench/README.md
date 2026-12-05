@@ -9,7 +9,7 @@
 
 本版保留或修订 63 道原题，另从上游病例库纳入 37 道新题。逐题取舍、视觉证据与新题来源见 [`CURATION_V2.md`](CURATION_V2.md)。[`REVIEW.md`](REVIEW.md) 和 [`TEXT_AUDIT.md`](TEXT_AUDIT.md) 记录的是旧版审查。
 
-2026-11-28 的问题清单处理、12 道低清风险题去留和旧冲突 ID 对照见 [`ISSUE_CHECKLIST.md`](ISSUE_CHECKLIST.md)，当前 100 组冲突题的逐组依据见 [`CONFLICT_REVIEW.md`](CONFLICT_REVIEW.md)。本版标签为助手视觉初筛后的试验性标注，尚未经独立临床专家裁定。
+2026-11-28 的问题清单处理、小图风险题的去留和旧冲突 ID 对照见 [`ISSUE_CHECKLIST.md`](ISSUE_CHECKLIST.md)，当前 100 组冲突题的逐组依据见 [`CONFLICT_REVIEW.md`](CONFLICT_REVIEW.md)。本版标签为助手视觉初筛后的试验性标注，尚未经独立临床专家裁定。
 
 ---
 
@@ -35,6 +35,8 @@ bench/
 ├── ISSUE_CHECKLIST.md  # 问题清单处理、低清风险及验证结果
 ├── CONFLICT_REVIEW.md  # 当前100组冲突的逐组可见依据和隔离理由
 ├── LEGACY_CONFLICT_MAP.md # 旧84条反驳记录与新组的对照
+├── AUDIT_V2.md         # 用真实模型逐题测文本可答性与图像增益（分层结果）
+├── audit_items.py      # 由逐题结果生成上述分层表与泄漏/不可读候选
 ├── test_quality_controls.py # 隔离与质量统计的回归测试
 ├── RESULTS.md          # 旧版三模型评测报告
 ├── REVIEW.md           # 数据审查档案（历史，见文末说明）
@@ -87,12 +89,12 @@ $$\Delta\mathrm{acc}_i=\mathrm{acc}_i(\text{图文})-\mathrm{acc}_i(\text{纯文
 
 仍是准确率之差。`evaluate.py` 会打印：
 
-- 各变体的平均分与**主要诊断命中率**（正确项里的第一个诊断是否被选中）；
+- 各变体的平均分与**主要诊断命中率**（题目 `main_diagnosis` 标注的那一项是否被选中；它不是选项表里的第一个正确项）；
 - `delta_acc (photo - text_b)`，以及 `Δ>0` / `Δ=0` / `Δ<0` 的题目数。
 
 两个纯文本条件都要报：**`text_b`（主指标）**用改写后的文本衡量增加图像后的变化；题干仍可能有诊断线索，差值本身不能证明模型是否看图。**`text_a`（严格对照）**照搬病例原文，对应 proposal 字面口径。
 
-7 道保留的小图题标为 `status=pilot_quality_limited`，带有 `image_quality.visual_gap_eligible=false`。诊断题仍保留 100 题的描述性结果；汇总报告另列排除这 7 题后的配对差值及区间，不能将其低分用于证明模型视觉能力差。旧版 T1/T2/T3 评级只作历史线索，不自动沿用至修订题。
+12 道小图或翻拍图题标为 `status=pilot_quality_limited`，带有 `image_quality.visual_gap_eligible=false`（2026-11-28 标 7 道，2026-12-05 追加 5 道，见 [`AUDIT_V2.md`](AUDIT_V2.md)）。诊断题仍保留 100 题的描述性结果；汇总报告另列排除这些题后的配对差值及区间，不能将其低分用于证明模型视觉能力差。旧版 T1/T2/T3 评级只作历史线索，不自动沿用至修订题。
 
 冲突候选记录覆盖全部 100 个诊断病例，默认评分覆盖其中 87 组。每组提供固定的临床文本和诊断或征象。支持项配同一病例的图，反驳项要求目标部位和判别形态可见，信息不足项缺少判别证据。13 组的原反驳已保守改为信息不足并整组隔离，等待专科复核；不能进入训练或准确率分母。模型只能看到文字与配图。可评分组每组三条共享相同可见文本，三类各一条。
 
@@ -101,25 +103,26 @@ $$\Delta\mathrm{acc}_i=\mathrm{acc}_i(\text{图文})-\mathrm{acc}_i(\text{纯文
 ## 常用命令
 
 ```bash
-# 全量三变体（300 次调用）
+# 全量三变体（300 次调用）；输出到 bench/results/_v2/<模型>/items.jsonl
 python bench/evaluate.py --variants photo,text_b,text_a
 
-# 冒烟测试：先跑 5 题
-python bench/evaluate.py --limit 5 --variants photo,text_b
+# 冒烟测试：先跑 5 题，单独放一层，避免污染正式输出
+python bench/evaluate.py --limit 5 --variants photo,text_b \
+    --output bench/results/_v2/_smoke/items.jsonl
 
 # 图文冲突三分类（自动排除39条隔离记录，261次调用）
 python bench/evaluate.py --mode conflicts
 
-# 冲突题遮图对照，默认写入独立输出文件
+# 冲突题遮图对照，默认写入同一目录下的独立文件
 python bench/evaluate.py --mode conflicts --conflict-text-only
 
 # 指定输出文件与端点
 python bench/evaluate.py --variants photo,text_b \
-    --output bench/results/eval_local.jsonl \
+    --output bench/results/_v2/local-qwen/items.jsonl \
     --base-url http://localhost:8000/v1 --model Qwen/Qwen3-VL-8B-Instruct
 ```
 
-`--image-root` 可以换一个图片目录（默认 `bench/data/images`），`--items` / `--conflicts` 同理。默认结果目录为 `bench/results/_v2/`。使用 `--resume` 时只接续本版输出；旧版结果位于 `bench/results/`，两版不能混算。用 `python bench/report_eval.py` 汇总本版的批量运行。复现历史汇总使用 `python bench/report_eval.py --version v1`。
+`--image-root` 可以换一个图片目录（默认 `bench/data/images`），`--items` / `--conflicts` 同理。结果目录为 `bench/results/_v2/<模型>/`：`report_eval.py` 只扫描这一层子目录里的 `items.jsonl` 与 `conflicts.jsonl`，写在别处的文件不会被汇总。使用 `--resume` 时只接续同一份题库、同一输入条件下、同一个模型的输出；旧版结果位于 `bench/results/`，两版不能混算。用 `python bench/report_eval.py` 汇总本版的批量运行。复现历史汇总使用 `python bench/report_eval.py --version v1`。推理型后端请把 `--max-tokens` 提到 `2048` 以上：默认 `256` 会被思考段吃光，`photo` 的回答被截断后按 0 分计，$\Delta\mathrm{acc}$ 会凭空变成负值。
 
 ---
 
@@ -133,6 +136,7 @@ python bench/freeze_data.py             # 重算 MANIFEST.json（哈希 + 计数
 python bench/freeze_data.py --prune     # 删掉不再被任何题引用的图
 python bench/freeze_data.py --verify    # 校验：clone 下来的数据是否和清单一致
 python bench/check_conflict_pairs.py     # 校验跨病例配对、标签均衡和来源
+python bench/audit_items.py             # 逐题筛查：文本泄漏 / 看图全错的候选
 ```
 
 - `--verify` 只需要 `data/`，不需要 key；建议在服务器上每次开跑前先跑一次。
