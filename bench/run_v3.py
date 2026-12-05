@@ -1,0 +1,155 @@
+"""Run the v3 baseline for one model: repeated diagnostic runs plus one conflict pass.
+
+The three repeats are written to ``bench/results/_v3/r1|r2|r3/<model>/``, because
+``evaluate.py`` keys its resume state on ``(item, variant)`` and a second sample
+in the same file would be skipped as already finished. One directory per repeat
+also keeps every number attributable to the run that produced it.
+
+Only the first repeat carries the conflict task: the conflict pass is a single
+sample by design, and duplicating it into three directories would suggest a
+precision the data does not have.
+"""
+
+import argparse
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+EVAL = Path(__file__).resolve().parent / "evaluate.py"
+RESULTS = REPO / "bench" / "results" / "_v3"
+LOG_DIR = RESULTS / "_logs"
+
+
+def model_dir(model):
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", model).strip("-") or "model"
+
+
+def run_step(label, command, log_path):
+    """Run one evaluate.py call, appending its full output to the model log."""
+
+    started = time.time()
+
+    with open(log_path, "a", encoding="utf-8") as log:
+        log.write(f"\n=== {time.strftime('%Y-%m-%d %H:%M:%S')} {label}\n")
+        log.write("    " + " ".join(command) + "\n")
+        log.flush()
+        completed = subprocess.run(
+            command,
+            cwd=str(REPO),
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            env=None,
+        )
+
+    elapsed = time.time() - started
+    status = "ok" if completed.returncode == 0 else f"FAILED ({completed.returncode})"
+    print(f"[{label}] {status} in {elapsed / 60:.1f} min", flush=True)
+
+    return completed.returncode == 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run the v3 baseline for one model.")
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--retries", type=int, default=3)
+    parser.add_argument("--max-tokens", type=int, default=4096)
+    parser.add_argument(
+        "--timeout",
+        type=int,
+        default=600,
+        help="seconds to wait for one reply (default: 600)",
+    )
+    parser.add_argument(
+        "--variants",
+        default="photo,text_b,text_a",
+        help="comma separated variants for the diagnostic task",
+    )
+    parser.add_argument(
+        "--conflict-modes",
+        default="photo,text_only",
+        help="comma separated conflict conditions (empty string skips them)",
+    )
+    parser.add_argument(
+        "--skip-conflicts",
+        action="store_true",
+        help="leave the conflict task out entirely",
+    )
+    parser.add_argument(
+        "--first-repeat",
+        type=int,
+        default=1,
+        help="start here; the earlier repeats are assumed done",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="evaluate only the first N items/conflicts of each step (smoke checks)",
+    )
+    args = parser.parse_args()
+
+    name = model_dir(args.model)
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    log_path = LOG_DIR / f"{name}.log"
+    base = [
+        sys.executable,
+        "-X",
+        "utf8",
+        str(EVAL),
+        "--model",
+        args.model,
+        "--workers",
+        str(args.workers),
+        "--retries",
+        str(args.retries),
+        "--max-tokens",
+        str(args.max_tokens),
+        "--timeout",
+        str(args.timeout),
+        "--resume",
+    ]
+    if args.limit is not None:
+        base += ["--limit", str(args.limit)]
+
+    failed = []
+
+    for repeat in range(args.first_repeat, args.repeats + 1):
+        output = RESULTS / f"r{repeat}" / name / "items.jsonl"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        ok = run_step(
+            f"{name} r{repeat} items",
+            base + ["--variants", args.variants, "--output", str(output)],
+            log_path,
+        )
+        if not ok:
+            failed.append(f"r{repeat} items")
+
+        if repeat != 1 or args.skip_conflicts or not args.conflict_modes:
+            continue
+
+        for mode in [mode.strip() for mode in args.conflict_modes.split(",") if mode.strip()]:
+            conflicts = RESULTS / "r1" / name / "conflicts.jsonl"
+            if mode == "text_only":
+                conflicts = RESULTS / "r1" / name / "conflicts_text_only.jsonl"
+            command = base + ["--mode", "conflicts", "--output", str(conflicts)]
+            if mode == "text_only":
+                command.append("--conflict-text-only")
+            ok = run_step(f"{name} r1 conflicts/{mode}", command, log_path)
+            if not ok:
+                failed.append(f"conflicts/{mode}")
+
+    if failed:
+        print(f"[{name}] steps that need a rerun: {', '.join(failed)}", flush=True)
+        return 1
+
+    print(f"[{name}] all steps finished", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

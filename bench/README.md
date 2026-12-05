@@ -120,9 +120,43 @@ python bench/evaluate.py --mode conflicts --conflict-text-only
 python bench/evaluate.py --variants photo,text_b \
     --output bench/results/_v2/local-qwen/items.jsonl \
     --base-url http://localhost:8000/v1 --model Qwen/Qwen3-VL-8B-Instruct
+
+# 慢模型并发跑（每题一个并发槽，不与同题的其它变体互相等待）
+python bench/evaluate.py --variants photo,text_b,text_a --workers 8 --timeout 600
+
+# 多次重复采样（结果按重复分目录，再跨重复汇总）
+python bench/run_v3.py --model glm-5.3-flash --repeats 3 --workers 8
+python bench/pool_repeats.py
+
+# 夜间跑完后的修补：丢掉失败或截断的行，再用更大的 token 预算重问
+python bench/repair_v3.py --model glm-5.3-flash --max-tokens 8192
 ```
 
-`--image-root` 可以换一个图片目录（默认 `bench/data/images`），`--items` / `--conflicts` 同理。结果目录为 `bench/results/_v2/<模型>/`：`report_eval.py` 只扫描这一层子目录里的 `items.jsonl` 与 `conflicts.jsonl`，写在别处的文件不会被汇总。使用 `--resume` 时只接续同一份题库、同一输入条件下、同一个模型的输出；旧版结果位于 `bench/results/`，两版不能混算。用 `python bench/report_eval.py` 汇总本版的批量运行。复现历史汇总使用 `python bench/report_eval.py --version v1`。推理型后端请把 `--max-tokens` 提到 `2048` 以上：默认 `256` 会被思考段吃光，`photo` 的回答被截断后按 0 分计，$\Delta\mathrm{acc}$ 会凭空变成负值。
+`--image-root` 可以换一个图片目录（默认 `bench/data/images`），`--items` / `--conflicts` 同理。单次运行的结果目录为 `bench/results/_v2/<模型>/`，三次重复的基线在 `bench/results/_v3/r<N>/<模型>/`：`report_eval.py` 只扫描一层子目录里的 `items.jsonl` 与 `conflicts.jsonl`，所以逐次汇总用 `--results-dir bench/results/_v3/r1`，跨重复汇总用 `pool_repeats.py`。使用 `--resume` 时只接续同一份题库、同一输入条件下、同一个模型的输出；旧版结果位于 `bench/results/`，两版不能混算。用 `python bench/report_eval.py` 汇总本版的批量运行。复现历史汇总使用 `python bench/report_eval.py --version v1`。推理型后端请把 `--max-tokens` 提到 `2048` 以上：默认 `256` 会被思考段吃光，`photo` 的回答被截断后按 0 分计，$\Delta\mathrm{acc}$ 会凭空变成负值。
+
+`--workers` 把"一次一个请求"改成并发，单位是（题目, 变体）而不是题目：同一道题的三个变体互不依赖，按题并发时慢的那个会把同题另外两个一起拖住。并发会撞上平台按模型部署的配额（`429 No deployments available`），失败的行照常记为 `excluded`，由 `--resume` 或 `repair_v3.py` 补齐，不会被算成答错。`--timeout` 限制单次等待，避免一个挂起的请求占住并发槽一刻钟。
+
+网关还有一个与题目无关的坑：同一个模型名在多副本间轮询，其中部分副本只接受一张图，同一道多图题（本版 36 道）会随机返回 400 `At most 1 image(s) may be provided in one prompt`。`evaluate.py` 把这条 400 当作路由抽签，最多立刻重抽 8 次而不占用普通重试预算；它不是输入问题，重发即可。
+
+---
+
+## v3 基线（2026-12-06）
+
+同一份冻结题库（100 题 / 261 条可计分冲突题 / 181 张图）上，三个 CFFF 平台模型各跑三次重复；每次重复都重跑 `photo` / `text_b` / `text_a` 三个变体，冲突任务只在第一次重复里跑 `photo` 与遮图两种条件。解码为贪心（`temperature=0`），重复测的是同一配置的可复现程度。逐题结果与跨重复汇总见 [`results/_v3/summary.md`](results/_v3/summary.md)，第一次重复的混淆矩阵与分层明细见 [`results/_v3/r1/summary.md`](results/_v3/r1/summary.md)。
+
+| 模型 | `photo` | `text_b` | `text_a` | $\Delta\mathrm{acc}$ | 95% CI | 冲突（图 / 遮图） |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| `glm-5.3-flash` | 0.792 | 0.580 | 0.893 | **+0.212** | [+0.122, +0.302] | 0.674 / 0.337 |
+| `qwen3.8-27b` | 0.762 | 0.640 | 0.917 | **+0.122** | [+0.042, +0.208] | 0.613 / 0.322 |
+| `deepseek-v4-flash` | 0.520 | 0.507 | 0.865 | **+0.013** | [+0.000, +0.033] | 0.333 / 0.333 |
+
+- 三次重复之间 $\Delta$ 的极差：glm 0.045、qwen 0.080、deepseek 0.030。区间按"逐题先取三次均值、再对题目做 bootstrap"计算，与单次运行的区间不是同一个东西。
+- 逐题翻转率（同一题同变体在三次之间分数不同）：deepseek 2.3%、qwen 11.0%、glm 13.3%。这就是当前"贪心解码 + 网关多副本"下的噪声地板；以后任何小于这个量级的差异都不必解释，也不必据此改题。
+- 冲突任务的遮图对照都落在随机水平附近（0.322–0.337，三类均衡时随机为 0.333），说明该任务没有可依赖的文本捷径；有图时 glm 0.674、qwen 0.613 明显高于随机，deepseek 停在 0.333 且从不判"反驳"。
+- `text_a`（原始病例文本，保留影像结论）在三个模型上都是最高分（0.865–0.917），与"去诊断化题干 + 图"之间的差距正是 `photo` 变体要衡量的那部分信息损失。
+- 约 4300 次调用里没有一条因超时或限流被排除；glm 有 4 条在多图题上被 token 上限（16384）截断（`truncated=true`），按协议计 0 分，已如实留在结果里。
+
+复现与续跑：`python bench/run_v3.py --model <模型> --repeats 3 --workers 4 --retries 6`；汇总 `python bench/pool_repeats.py`；夜间被限流或截断的行用 `python bench/repair_v3.py --model <模型> --max-tokens 8192` 补，它只丢掉坏行再按 `--resume` 重问缺的那些键。
 
 ---
 
@@ -151,7 +185,7 @@ python bench/audit_items.py             # 逐题筛查：文本泄漏 / 看图�
 
 - 本版逐题对照题干、源病例及图像，并在必要时裁掉图注、缩小待判断的诊断范围。部分病理拼图和单层影像仍限制可判断的细节。逐题理由见 [`CURATION_V2.md`](CURATION_V2.md)。
 - 新题偏向有清楚结构性证据的影像，骨科题较多；题库分布不代表临床患病率。一些题即使只看文本也可能答对，图像增益须用新版 `photo` / `text_b` 重新测量。
-- 源站个别病例没有独立现病史，`text_a` 使用已有字段。旧版的模型结果和置信区间只适用于旧题库；本版为 100 例试点，真实模型实测和独立人工复标待完成。
+- 源站个别病例没有独立现病史，`text_a` 使用已有字段。旧版的模型结果和置信区间只适用于旧题库；本版为 100 例试点，v3 已完成三个平台模型的重复实测，扩到 200 例与独立人工复标仍待完成。
 
 ## 构建过程（历史）
 

@@ -15,6 +15,7 @@ which keeps the pipeline runnable both against a hosted API and a local GPU box.
 import json
 import os
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -31,9 +32,23 @@ DEFAULT_MODEL = "DeepSeek-R1"
 DEFAULT_RETRIES = 3
 RETRYABLE_STATUS = (408, 429, 500, 502, 503, 504)
 
-# One pooled session for the whole process; a pipeline run makes thousands of
-# calls and reopening a TLS connection for each of them is pure overhead.
-_session = requests.Session()
+# One pooled session per thread; a pipeline run makes thousands of calls and
+# reopening a TLS connection for each of them is pure overhead. The pool is
+# per-thread rather than shared because ``requests.Session`` is not documented
+# as thread-safe, and the parallel runner keeps several calls in flight.
+_local = threading.local()
+
+
+def _session():
+    """Return this thread's connection pool, creating it on first use."""
+
+    session = getattr(_local, "session", None)
+
+    if session is None:
+        session = requests.Session()
+        _local.session = session
+
+    return session
 
 
 class LLMNotConfigured(RuntimeError):
@@ -175,7 +190,7 @@ def chat(
     for attempt in range(retries):
 
         try:
-            response = _session.post(url, headers=headers, json=payload, timeout=timeout)
+            response = _session().post(url, headers=headers, json=payload, timeout=timeout)
 
             if response.status_code == 200:
                 data = response.json()

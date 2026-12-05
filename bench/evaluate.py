@@ -29,7 +29,9 @@ import json
 import os
 import re
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
 from pathlib import Path
 
@@ -426,7 +428,95 @@ def retry_delay(attempt):
     return min(60, 5 * 2 ** attempt)
 
 
-def evaluate_item(item, variants, model, original_text, retries=3, max_tokens=256):
+# Some gateways round-robin one model name over deployments that disagree about
+# how many images a prompt may carry. The very same request then succeeds on a
+# redraw, so the 400 is a routing lottery rather than a verdict on the input:
+# retrying it immediately is both cheaper and more effective than waiting out a
+# throttle delay that has nothing to do with it.
+IMAGE_LIMIT_RE = re.compile(r"at most \d+ image\(s\) may be provided", re.I)
+
+# Redraws for that lottery, on top of the ordinary attempt budget. At the ~40%
+# rejection rate measured against the gateway, eight draws leave well under 1%.
+IMAGE_LIMIT_ATTEMPTS = 8
+
+
+def is_image_limit_rejection(error):
+    """True for the image-cap 400 that a retry can route around."""
+
+    return bool(IMAGE_LIMIT_RE.search(str(error)))
+
+
+def call_model(messages, model, retries, max_tokens, read_timeout=600):
+    """One logical request, with the retry policy both tasks share.
+
+    Returns ``(answer, finish_reason, error, latency_s)``; ``error`` is not
+    ``None`` exactly when the call never succeeded.
+    """
+
+    error = None
+    drawn = 0
+    attempt = 0
+    started = time.time()
+
+    while True:
+
+        try:
+            answer, finish_reason = llm.chat(
+                messages,
+                model=model,
+                temperature=0.0,
+                max_tokens=max_tokens,
+                timeout=(10, read_timeout),
+                # llm.chat already retries transport errors; without this the
+                # 3x3 nesting can hold one request for hours.
+                retries=1,
+                return_meta=True,
+            )
+            return answer, finish_reason, None, round(time.time() - started, 2)
+
+        except Exception as exc:
+            error = str(exc)
+
+            if is_image_limit_rejection(error) and drawn < IMAGE_LIMIT_ATTEMPTS - 1:
+                drawn += 1
+                # No visible wait: the point is to land on another deployment.
+                time.sleep(0.2)
+                continue
+
+            if attempt >= retries - 1:
+                return None, None, error, round(time.time() - started, 2)
+
+            time.sleep(retry_delay(attempt))
+            attempt += 1
+
+
+def run_tasks(tasks, work, workers, on_result):
+    """Run ``work(task)`` over ``tasks`` and hand each result to ``on_result``.
+
+    ``workers=1`` keeps the plain sequential order the rest of the pipeline
+    assumes; anything above that puts calls in flight concurrently, which is
+    what makes a slow thinking model finish in a night. ``on_result`` always
+    runs on the calling thread, so the caller needs no lock for its own
+    bookkeeping -- only the worker itself may touch shared state.
+    """
+
+    if workers <= 1:
+        for number, task in enumerate(tasks, 1):
+            on_result(number, task, work(task))
+        return
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {
+            pool.submit(work, task): (number, task)
+            for number, task in enumerate(tasks, 1)
+        }
+
+        for future in as_completed(futures):
+            number, task = futures[future]
+            on_result(number, task, future.result())
+
+
+def evaluate_item(item, variants, model, original_text, retries=3, max_tokens=256, timeout=600):
     """Evaluate one item on every requested variant."""
 
     # ``--model`` is optional; the request falls back to LLM_MODEL. Resolve it
@@ -452,36 +542,13 @@ def evaluate_item(item, variants, model, original_text, retries=3, max_tokens=25
     for variant in variants:
 
         messages = build_variant_messages(item, variant, original_text)
-        selected = []
-        parsed = []
-        answer = None
-        finish_reason = None
-        error = None
-        started = time.time()
-
-        for attempt in range(retries):
-            try:
-                answer, finish_reason = llm.chat(
-                    messages,
-                    model=model,
-                    temperature=0.0,
-                    max_tokens=max_tokens,
-                    timeout=(10, 900),
-                    # llm.chat already retries transport errors; without this
-                    # the 3x3 nesting can hold one request for hours.
-                    retries=1,
-                    return_meta=True,
-                )
-                parsed = parse_selection(answer)
-                # Ignore ids that do not exist in this item; they would be
-                # counted as false positives.
-                selected = [option_id for option_id in parsed if option_id in valid_ids]
-                error = None
-                break
-            except Exception as exc:
-                error = str(exc)
-                if attempt < retries - 1:
-                    time.sleep(retry_delay(attempt))
+        answer, finish_reason, error, latency = call_model(
+            messages, model, retries, max_tokens, timeout
+        )
+        parsed = parse_selection(answer) if answer is not None else []
+        # Ignore ids that do not exist in this item; they would be counted as
+        # false positives.
+        selected = [option_id for option_id in parsed if option_id in valid_ids]
 
         score = medical.score_selection(correct_ids, selected) if selected else 0.0
         hit = medical.main_diagnosis_hit(main_option_id, selected)
@@ -507,7 +574,7 @@ def evaluate_item(item, variants, model, original_text, retries=3, max_tokens=25
                 # A targeted rerun with a bigger budget has to be tellable
                 # apart from the rows it replaces.
                 "max_tokens": max_tokens,
-                "latency_s": round(time.time() - started, 2),
+                "latency_s": latency,
                 # A call that never succeeded must not be counted as a wrong
                 # answer: it would silently deflate the score of that variant.
                 "excluded": error is not None,
@@ -569,7 +636,7 @@ def summarise(records, quality_exclude=()):
             print("Both deltas are descriptive; neither alone establishes a visual-ability deficit.")
 
 
-def evaluate_conflict(record, model, retries=3, max_tokens=8192, text_only=False):
+def evaluate_conflict(record, model, retries=3, max_tokens=8192, text_only=False, timeout=600):
     """Ask one model whether the images support the diagnosis claimed by the text."""
 
     model = model or llm.model_name()
@@ -591,28 +658,9 @@ def evaluate_conflict(record, model, retries=3, max_tokens=8192, text_only=False
         {"role": "user", "content": content},
     ]
 
-    answer = None
-    finish_reason = None
-    error = None
-    started = time.time()
-
-    for attempt in range(retries):
-        try:
-            answer, finish_reason = llm.chat(
-                messages,
-                model=model,
-                temperature=0.0,
-                max_tokens=max_tokens,
-                timeout=(10, 900),
-                retries=1,
-                return_meta=True,
-            )
-            error = None
-            break
-        except Exception as exc:
-            error = str(exc)
-            if attempt < retries - 1:
-                time.sleep(retry_delay(attempt))
+    answer, finish_reason, error, latency = call_model(
+        messages, model, retries, max_tokens, timeout
+    )
 
     verdict = parse_verdict(answer) if answer is not None else None
 
@@ -632,7 +680,7 @@ def evaluate_conflict(record, model, retries=3, max_tokens=8192, text_only=False
         "finish_reason": finish_reason,
         "truncated": finish_reason == "length",
         "max_tokens": max_tokens,
-        "latency_s": round(time.time() - started, 2),
+        "latency_s": latency,
         "excluded": error is not None,
         "error": error,
     }
@@ -775,6 +823,20 @@ def main():
         "a throttled endpoint needs more, one attempt waits five, ten, twenty ... seconds",
     )
     parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="answers in flight at once (default: 1, fully sequential); raise it for a "
+        "slow reasoning model, but the endpoint throttles a whole deployment per model",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=int,
+        default=600,
+        help="seconds to wait for one reply before giving up on that attempt "
+        "(default: 600); a hung request otherwise holds a worker slot for a quarter hour",
+    )
+    parser.add_argument(
         "--resume",
         action="store_true",
         help="keep finished rows in --output and only ask the missing ones",
@@ -784,6 +846,10 @@ def main():
         parser.error("--conflict-text-only requires --mode conflicts")
     if args.retries < 1:
         parser.error("--retries must be at least 1")
+    if args.workers < 1:
+        parser.error("--workers must be at least 1")
+    if args.timeout < 1:
+        parser.error("--timeout must be at least 1")
     if args.max_tokens < 1:
         parser.error("--max-tokens must be at least 1")
 
@@ -863,34 +929,55 @@ def main():
     started = time.time()
     mode = "a" if args.resume else "w"
 
+    # One task per (item, variant) rather than per item: the three variants of
+    # one item share nothing, and a slow first variant would otherwise hold the
+    # other two back while the pool sits idle.
+    tasks = [
+        (item, name)
+        for item in items
+        for name in variants
+        if (item["item_id"], name) not in done
+    ]
+
+    print(
+        f"[run] {len(tasks)} call(s) over {len(items)} item(s) and up to "
+        f"{len(variants)} variant(s), workers={args.workers}",
+        flush=True,
+    )
+
+    def work(task):
+        item, name = task
+        return evaluate_item(
+            item,
+            [name],
+            args.model,
+            originals.get(item["case_id"], ""),
+            retries=args.retries,
+            max_tokens=args.max_tokens,
+            timeout=args.timeout,
+        )
+
     with open(output, mode, encoding="utf-8") as handle:
+        write_lock = threading.Lock()
 
-        for index, item in enumerate(items, 1):
-
-            todo = [name for name in variants if (item["item_id"], name) not in done]
-
-            if not todo:
-                continue
-
-            records = evaluate_item(
-                item,
-                todo,
-                args.model,
-                originals.get(item["case_id"], ""),
-                retries=args.retries,
-                max_tokens=args.max_tokens,
-            )
-
-            for record in records:
-                record.update(identity)
-                all_records.append(record)
-                # Flush per answer: a run of several hundred calls should not
-                # lose everything to one crash.
-                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
-            handle.flush()
-
+        def store(number, task, records):
+            item, name = task
             flags = " ".join(f"{r['variant']}={r['score']:.2f}" for r in records)
-            print(f"[{index:3d}/{len(items)}] {item['item_id']} | {flags}", flush=True)
+
+            # One held lock for the rows and the flush: two threads writing
+            # between the rows of one answer would interleave them.
+            with write_lock:
+                for record in records:
+                    record.update(identity)
+                    all_records.append(record)
+                    # Flush per answer: a run of several hundred calls should
+                    # not lose everything to one crash.
+                    handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+                handle.flush()
+
+            print(f"[{number:3d}/{len(tasks)}] {item['item_id']} {name} | {flags}", flush=True)
+
+        run_tasks(tasks, work, args.workers, store)
 
     # A resumed run can hold two rows for the same key (one retried); the later
     # row wins, but a failed retry must not overwrite an earlier success.
@@ -966,30 +1053,40 @@ def run_conflicts(args):
     started = time.time()
     mode = "a" if args.resume else "w"
 
+    pending = [record for record in records if record["conflict_id"] not in done]
+
+    print(
+        f"[run] {len(pending)} conflict row(s), workers={args.workers}",
+        flush=True,
+    )
+
+    def work(record):
+        return evaluate_conflict(
+            record,
+            args.model,
+            retries=args.retries,
+            max_tokens=args.max_tokens,
+            text_only=args.conflict_text_only,
+            timeout=args.timeout,
+        )
+
     with open(output, mode, encoding="utf-8") as handle:
+        write_lock = threading.Lock()
 
-        for index, record in enumerate(records, 1):
+        def store(number, record, result):
+            with write_lock:
+                result.update(identity)
+                results.append(result)
+                handle.write(json.dumps(result, ensure_ascii=False) + "\n")
+                handle.flush()
 
-            if record["conflict_id"] in done:
-                continue
-
-            result = evaluate_conflict(
-                record,
-                args.model,
-                retries=args.retries,
-                max_tokens=args.max_tokens,
-                text_only=args.conflict_text_only,
-            )
-            result.update(identity)
-            results.append(result)
-            handle.write(json.dumps(result, ensure_ascii=False) + "\n")
-            handle.flush()
-
-            if index % 5 == 0 or index == len(records):
+            if number % 5 == 0 or number == len(pending):
                 print(
-                    f"  [{index}/{len(records)}] {record['conflict_id']} -> {result['predicted']}",
+                    f"  [{number}/{len(pending)}] {record['conflict_id']} -> {result['predicted']}",
                     flush=True,
                 )
+
+        run_tasks(pending, work, args.workers, store)
 
     deduped = {}
     for result in results:

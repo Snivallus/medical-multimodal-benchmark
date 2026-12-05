@@ -40,6 +40,19 @@ bench/results/_*/
 !bench/results/_v2/summary.md
 bench/results/_v2/_*/
 
+# The v3 baseline repeats the same 100 items three times, so it adds one more
+# level: bench/results/_v3/r<N>/<model>/. Every repeat is a real sample and has
+# to travel with the summary; the run logs and session manifests stay local.
+!bench/results/_v3/
+!bench/results/_v3/r*/
+!bench/results/_v3/r*/*/
+!bench/results/_v3/r*/*/items.jsonl
+!bench/results/_v3/r*/*/conflicts.jsonl
+!bench/results/_v3/r*/*/conflicts_text_only.jsonl
+!bench/results/_v3/summary.md
+!bench/results/_v3/r*/summary.md
+bench/results/_v3/_logs/
+
 # Course presentation decks: HTML visual aids for the midterm, with slide assets
 # copied from the template and figures taken from bench/data/images. Nothing here
 # is needed to reproduce the benchmark, so it stays out of the repo.
