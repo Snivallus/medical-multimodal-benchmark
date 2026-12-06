@@ -258,7 +258,9 @@ def main():
     text = "\n".join(blocks).rstrip() + "\n"
     out = args.out or (args.root / "summary.md")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text, encoding="utf-8")
+    # Explicit LF: ``report_eval.py`` writes its summary the same way, so a
+    # regeneration on Windows does not show up as a whole-file diff.
+    out.write_text(text, encoding="utf-8", newline="\n")
     print(text)
     print(f"summary -> {out}")
 
