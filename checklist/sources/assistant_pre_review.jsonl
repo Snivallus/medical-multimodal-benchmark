@@ -1,0 +1,100 @@
+{"item_id": "iiyi-0001", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0002", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0003", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0007", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0008", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0012", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0014", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0017", "audit_priority": "A", "reviewed": true, "status": "unclear", "note": "CT 见左股骨头硬化/塌陷，金标 A 成立；附加 B（继发性骨关节炎）是否同样成立需人工判断。"}
+{"item_id": "iiyi-0020", "audit_priority": "A", "reviewed": true, "status": "unclear", "note": "所给是胸片，右锁骨中段粉碎性骨折在当前分辨率下不能确认；模型“图像接近正常”的判断有依据，但不能排除骨折。"}
+{"item_id": "iiyi-0021", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0024", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0028", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0032", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "图1 是 457×166 的三格 MRI，能见鞍区-鞍上强化占位但无特异性；图2 是 222×160 的 HE，可辨混合炎细胞与泡沫样细胞，不足以核实黄色瘤样亚型。质量受限成立，不等于金标错误。"}
+{"item_id": "iiyi-0036", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "MRI 各窄条约 107–108 px 高，HE 180×107；可定位左臀部巨大肿块，但无法可靠核实多形性/核分裂等亚型细节。质量受限成立。"}
+{"item_id": "iiyi-0037", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0038", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "超声 263×194 为翻拍图，肩胛下区条纹样回声不清；病理 257×194 是低倍纤维脂肪组织，无特殊染色。质量受限成立；同时题干“肩胛下+随肩活动隆起+质韧界限清”的组合已高度指向 A，图仅作补充。"}
+{"item_id": "iiyi-0043", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0044", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0044b", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0045", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0046", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0049", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0053", "audit_priority": "A", "reviewed": true, "status": "refuted", "note": "所附是 6 联 CT/MRI/DWI 拼图，不是模型所称的单独 DSA；图像可见凸面异常和 DWI 小灶，模型关于“仅 DSA、A 不支持”的描述不成立。"}
+{"item_id": "iiyi-0057", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0059", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0060", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0063", "audit_priority": "A", "reviewed": true, "status": "unclear", "note": "单张左膝 MRI 可见低信号滑膜增殖；题干结核三联征很强，模型称 C（结核性滑膜炎）也成立。需确认图像是否足以排除 C。"}
+{"item_id": "iiyi-0067", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "题干“7 年前胶囊内镜、自觉排出、反复便血腹痛贫血”已使 A 成为唯一合理选项，图只补充肠腔内金属样密度及伪影；图像非必要成立。"}
+{"item_id": "iiyi-0068", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0069", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0070b", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0072", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "四联拼图 511×463；仅食管造影面板的箭头示意异常交通，其余面板过小、VR 标志难辨。质量受限成立；金标 A、B 的影像细节需更高分辨率确认。"}
+{"item_id": "iiyi-0074b", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0075b", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0076", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0077b", "audit_priority": "A", "reviewed": true, "status": "unclear", "note": "图像是 X 线 + CT 多联图，不是模型所称“仅 1 张 X 线”；坐骨支骨折是否清楚需人工看 CT。题干“多次手法复位”确实强提示 D。"}
+{"item_id": "iiyi-0080", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "CT 多面板约 145 px 高，仍可见左下肺迂曲强化血管团，但供血/引流血管难追踪；质量受限成立。题干发绀、杵状指、PaO2 31 mmHg、Hb 185 g/L 对右向左分流提示也很强。"}
+{"item_id": "iiyi-0082", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "CT 581×147 可见右下颌下区簇状静脉石，病理 192×149 见钙化血栓，支持 A。但文本轮 glm/qwen 均因“进食痛”推断 D（涎石病）：text-only yes 并不表示文字足以支持金标，而是文本强干扰、图像负责纠偏。质量受限与图像必要性均成立。"}
+{"item_id": "iiyi-0083", "audit_priority": "A", "reviewed": true, "status": "likely", "note": "题干列出“左侧筛窦肿物切除及上颌窦、筛窦、蝶窦开放”，与 D 的三个受累鼻窦逐字对应；其余选项不涉及这三个部位。未见“骨化纤维瘤”诊断名，但手术范围已构成较强的文本提示，按当前口径宜作中等泄漏/强提示处理。"}
+{"item_id": "iiyi-0083b", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "题干 CD31、D2-40 阳性加褐色穿刺液已指向内皮/血管源性肿瘤，B 基本可由文字锁定；CT 仅 157×182、160×182，病理为拼图。图像非必要与质量受限均成立。"}
+{"item_id": "iiyi-0084", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0085", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "题干活检“髓磷脂碱性蛋白缺失、神经丝保留”是选择性脱髓鞘，四项中只有 A；图只补充多灶白质/出血表现。文本侧可答成立。"}
+{"item_id": "iiyi-0086b", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0087", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "CBCT 362×172 多格，离体牙 150×150；可辨牙冠及大致根形，细小根部融合与管腔结构不能可靠核实。质量受限成立。"}
+{"item_id": "iiyi-0089", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0089b", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0093", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0093b", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0094", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0095b", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0096", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0097", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0101", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0104", "audit_priority": "A", "reviewed": true, "status": "likely", "note": "题干手术名“内侧髌股韧带重建”与 A 的括注重复，且 text-only 已锁定 A；但金标还有 E（游离体），文字没有提供。属于部分文本泄漏/文本只能覆盖部分金标。"}
+{"item_id": "iiyi-0106", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0107", "audit_priority": "A", "reviewed": true, "status": "unclear", "note": "三图含 CT、X 线和病理，异物/肉芽肿可见；附加 C（表皮样囊肿）是否成立需人工判断。"}
+{"item_id": "iiyi-0109", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0111", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "题干直接给出干酪样坏死、朗汉斯巨细胞和 PPD 阳性，遮图即可锁定结核；curation 也承认依赖这些文字。建议优先处理。"}
+{"item_id": "iiyi-0112", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0113", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "图片是 X 线 + 两幅 MRI 拼图，300×355；臀小肌走行区细节不足以确认撕裂。质量受限成立。"}
+{"item_id": "iiyi-0117", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0121", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-0122", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "题干“肘后三角破坏+肘关节空虚”（肘脱位）与“尺骨小头向背侧突出”（下尺桡损伤）四个选项中只有 A 同时涵盖；图像非必要成立。"}
+{"item_id": "iiyi-v2-0013", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "喉镜翻拍图能清楚看到一侧声带息肉样肿物；对侧游离缘被遮挡/分辨率不足，“双侧”不能从该帧确认。质量受限及“双侧”不完全由图像支持成立。"}
+{"item_id": "iiyi-v2-0047", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-0805", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-0809", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-0848", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-0898", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-0923", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-0946", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-0965", "audit_priority": "A", "reviewed": true, "status": "unclear", "note": "原图 2621×1955，是屏幕翻拍但可辨颈椎矢状位 T2 与脊髓；髓内纵行高信号是否为空洞仍需 T1/增强序列确认。质量受限有依据，但“整体偏暗”不是主要问题，主要是序列信息不足。"}
+{"item_id": "iiyi-v2-1083", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-1160", "audit_priority": "A", "reviewed": true, "status": "likely", "note": "所给胸片下缘没有完整覆盖胸腰段，模型关于覆盖不足的质疑有依据；需确认是否仍能判断胸腰段侧弯。"}
+{"item_id": "iiyi-v2-1163", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-1377", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-1406", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-1426", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-1491", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-1737", "audit_priority": "C", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-1756", "audit_priority": "A", "reviewed": true, "status": "likely_refuted", "note": "胃镜图可见黏膜缺损/溃疡；模型 uncertain 依据不足，但图较小需确认。"}
+{"item_id": "iiyi-v2-1923", "audit_priority": "A", "reviewed": true, "status": "refuted", "note": "三维 CT 可见第一跖骨远端粉碎性骨折；模型称选项 D“无骨折”不成立。"}
+{"item_id": "iiyi-v2-1983", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2000", "audit_priority": "A", "reviewed": true, "status": "refuted", "note": "膝关节上方的股骨远端/干骺端可见粉碎骨折；模型称“看不到股骨干、没有骨折”不成立。"}
+{"item_id": "iiyi-v2-2026", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2034", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2060", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2073", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2079", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2091", "audit_priority": "A", "reviewed": true, "status": "confirmed", "note": "冠状骨窗 338×483 较小，但外侧胫骨平台塌陷可见，支持 B；区分单纯劈裂与压陷范围仍受分辨率限制。质量受限成立但较轻，不应仅据此删题。"}
+{"item_id": "iiyi-v2-2103", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2126", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2141", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2166", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2188", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2220", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2252", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2261", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
+{"item_id": "iiyi-v2-2264", "audit_priority": "A", "reviewed": true, "status": "unclear", "note": "所给颈部 CT 层面未见明确高密度异物；模型质疑有依据，需核对是否选错层面或图像未显示病灶。"}
+{"item_id": "iiyi-v2-2324", "audit_priority": "B", "reviewed": false, "status": "", "note": ""}
