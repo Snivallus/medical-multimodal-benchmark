@@ -2,14 +2,14 @@
 
 `bench/data/` 是已冻结的数据集，随仓库分发，**clone 下来就能评测**：不需要爬虫、不需要上游语料、不需要出题脚本，也不需要任何构建步骤。
 
-- **100 道不定项选择题**：每题 1–3 个正确诊断 + 3 个干扰项（选项 A–F），配 1–4 张影像/病理/内镜/临床照片；
-- **300 条图文冲突候选记录**：按问题清单复核后，39 条（13 组）已隔离；默认评测 **261 条**（支持 / 反驳 / 信息不足各 87 条）；
-- 100 个源病例的原文（`cases.jsonl`），供 `text_a` 口径使用；
+- **100 道不定项选择题**中，92 题有一个正确项，8 题有两个正确项。每题有 3 个干扰项和 1 至 4 张图。
+- **300 条图文冲突候选记录**中，27 条（9 组）隔离，默认评测 **273 条**（支持、反驳、信息不足各 91 条）。
+- 100 个源病例的原文（`cases.jsonl`）供 `text_a` 口径使用。
 - 题图数量、总大小与文件哈希见 [`data/MANIFEST.json`](data/MANIFEST.json)。
 
-本版保留或修订 63 道原题，另从上游病例库纳入 37 道新题。逐题取舍、视觉证据与新题来源见 [`CURATION_V2.md`](CURATION_V2.md)。[`REVIEW.md`](REVIEW.md) 和 [`TEXT_AUDIT.md`](TEXT_AUDIT.md) 记录的是旧版审查。
+本分支是基于 [Snivallus 原版](https://github.com/Snivallus/medical-multimodal-benchmark/tree/974a706de082df4f2fb52fd8ddbd67d4ac7fcb6a) 的参考修订。18 题保持原样，71 题在原病例内修改，撤下的 11 题各补入一个新病例。可从[独立审阅清单](../checklist/review_checklist.md)、[替换对照与修订后评分依据](REVIEW_CHANGES.md)和[冲突题逐组表](CONFLICT_REVIEW.md)核对。尚未经临床专家裁定，也未重新实测模型。
 
-2026-11-28 的问题清单处理、小图风险题的去留和旧冲突 ID 对照见 [`ISSUE_CHECKLIST.md`](ISSUE_CHECKLIST.md)，当前 100 组冲突题的逐组依据见 [`CONFLICT_REVIEW.md`](CONFLICT_REVIEW.md)。本版标签为助手视觉初筛后的试验性标注，尚未经独立临床专家裁定。
+历史材料包括 [V2 选题记录](CURATION_V2.md)、[前次问题清单](ISSUE_CHECKLIST.md)、[旧版审查](REVIEW.md)及[旧版文本审计](TEXT_AUDIT.md)。复现旧基线请使用对应提交，修订数据请写入独立目录。
 
 ---
 
@@ -27,17 +27,19 @@ bench/
 ├── run_vlm_eval.py     # 本地 vLLM 起服务并批量跑三模型
 ├── data/
 │   ├── items.jsonl             # 100 题
-│   ├── conflict_items.jsonl    # 300 条候选，默认评分261条
+│   ├── conflict_items.jsonl    # 300 条候选，默认评分273条
 │   ├── cases.jsonl             # 100 个源病例的原始记录（text_a 用）
 │   ├── MANIFEST.json           # 计数 + 每个文件的 sha256
-│   └── images/<case>/          # 181 张图，约 59.3 MB
-├── CURATION_V2.md      # 本版逐题取舍、来源与标注依据
+│   └── images/<case>/          # 两套题引用 172 张图，另保留历史图
+├── REVIEW_CHANGES.md   # 参考修订、替换对照和判读依据
+├── CURATION_V2.md      # 历史选题记录
 ├── ISSUE_CHECKLIST.md  # 问题清单处理、低清风险及验证结果
 ├── CONFLICT_REVIEW.md  # 当前100组冲突的逐组可见依据和隔离理由
 ├── LEGACY_CONFLICT_MAP.md # 旧84条反驳记录与新组的对照
 ├── AUDIT_V2.md         # 用真实模型逐题测文本可答性与图像增益（分层结果）
 ├── audit_items.py      # 由逐题结果生成上述分层表与泄漏/不可读候选
 ├── test_quality_controls.py # 隔离与质量统计的回归测试
+├── test_review_snapshot.py  # 数量、来源、替换与历史配图校验
 ├── RESULTS.md          # 旧版三模型评测报告
 ├── REVIEW.md           # 数据审查档案（历史，见文末说明）
 ├── TEXT_AUDIT.md       # 逐题文本充分性审查（哪些题不看图也能答，附修复记录）
@@ -56,7 +58,7 @@ export LLM_BASE_URL=http://localhost:8000/v1
 export LLM_MODEL=Qwen/Qwen3-VL-8B-Instruct
 
 python bench/freeze_data.py --verify            # 先确认数据完整
-python bench/evaluate.py --variants photo,text_b
+python bench/evaluate.py --variants photo,text_b --output bench/results/_review/model/items.jsonl
 ```
 
 任何 OpenAI 兼容端点都行（vLLM、Ollama、AI STORE、DeepSeek……），三个变量也可以写成 `bench/.env`（该文件被 git 忽略），或者用 `--base-url` / `--api-key` / `--model` 直接指定。
@@ -94,13 +96,15 @@ $$\Delta\mathrm{acc}_i=\mathrm{acc}_i(\text{图文})-\mathrm{acc}_i(\text{纯文
 
 两个纯文本条件都要报：**`text_b`（主指标）**用改写后的文本衡量增加图像后的变化；题干仍可能有诊断线索，差值本身不能证明模型是否看图。**`text_a`（严格对照）**照搬病例原文，对应 proposal 字面口径。
 
-12 道小图或翻拍图题标为 `status=pilot_quality_limited`，带有 `image_quality.visual_gap_eligible=false`（2026-11-28 标 7 道，2026-12-05 追加 5 道，见 [`AUDIT_V2.md`](AUDIT_V2.md)）。诊断题仍保留 100 题的描述性结果；汇总报告另列排除这些题后的配对差值及区间，不能将其低分用于证明模型视觉能力差。旧版 T1/T2/T3 评级只作历史线索，不自动沿用至修订题。
+9 道题保留 `status=pilot_quality_limited` 和 `image_quality.visual_gap_eligible=false`。诊断题仍保留 100 题的描述性结果；汇总报告另列排除这些题后的配对差值及区间，不能将其低分用于证明模型视觉能力差。旧版 T1/T2/T3 评级只作历史线索，不自动沿用至修订题。
 
-冲突候选记录覆盖全部 100 个诊断病例，默认评分覆盖其中 87 组。每组提供固定的临床文本和诊断或征象。支持项配同一病例的图，反驳项要求目标部位和判别形态可见，信息不足项缺少判别证据。13 组的原反驳已保守改为信息不足并整组隔离，等待专科复核；不能进入训练或准确率分母。模型只能看到文字与配图。可评分组每组三条共享相同可见文本，三类各一条。
+冲突候选记录覆盖全部 100 个诊断病例，默认评分覆盖其中 91 组。每组提供固定的临床文本和诊断或征象。支持项配同一病例的图，反驳项要求目标部位和判别形态可见，信息不足项缺少判别证据。9 组的原反驳已保守改为信息不足并整组隔离，等待专科复核；不能进入训练或准确率分母。模型只能看到文字与配图。可评分组每组三条共享相同可见文本，三类各一条。
 
 ---
 
 ## 常用命令
+
+下方列出原有脚本和默认路径。参考修订请使用[独立输出示例](REVIEW_CHANGES.md#复核与复现)，避免覆盖已有结果。重复采样和修补脚本默认写入历史基线目录。
 
 ```bash
 # 全量三变体（300 次调用）；输出到 bench/results/_v2/<模型>/items.jsonl
@@ -110,7 +114,7 @@ python bench/evaluate.py --variants photo,text_b,text_a
 python bench/evaluate.py --limit 5 --variants photo,text_b \
     --output bench/results/_v2/_smoke/items.jsonl
 
-# 图文冲突三分类（自动排除39条隔离记录，261次调用）
+# 图文冲突三分类（自动排除27条隔离记录，273次调用）
 python bench/evaluate.py --mode conflicts
 
 # 冲突题遮图对照，默认写入同一目录下的独立文件
@@ -136,13 +140,13 @@ python bench/repair_v3.py --model glm-5.3-flash --max-tokens 8192
 
 `--workers` 把"一次一个请求"改成并发，单位是（题目, 变体）而不是题目：同一道题的三个变体互不依赖，按题并发时慢的那个会把同题另外两个一起拖住。并发会撞上平台按模型部署的配额（`429 No deployments available`），失败的行照常记为 `excluded`，由 `--resume` 或 `repair_v3.py` 补齐，不会被算成答错。`--timeout` 限制单次等待，避免一个挂起的请求占住并发槽一刻钟。
 
-网关还有一个与题目无关的坑：同一个模型名在多副本间轮询，其中部分副本只接受一张图，同一道多图题（本版 36 道）会随机返回 400 `At most 1 image(s) may be provided in one prompt`。`evaluate.py` 把这条 400 当作路由抽签，最多立刻重抽 8 次而不占用普通重试预算；它不是输入问题，重发即可。
+网关还有一个与题目无关的坑：同一个模型名在多副本间轮询，其中部分副本只接受一张图，同一道多图题（本版 29 道）会随机返回 400 `At most 1 image(s) may be provided in one prompt`。`evaluate.py` 把这条 400 当作路由抽签，最多立刻重抽 8 次而不占用普通重试预算；它不是输入问题，重发即可。
 
 ---
 
-## v3 基线（2026-12-06）
+## 修订前的 v3 基线（2026-12-06，仅适用于原题库）
 
-同一份冻结题库（100 题 / 261 条可计分冲突题 / 181 张图）上，三个 CFFF 平台模型各跑三次重复；每次重复都重跑 `photo` / `text_b` / `text_a` 三个变体，冲突任务只在第一次重复里跑 `photo` 与遮图两种条件。解码为贪心（`temperature=0`），重复测的是同一配置的可复现程度。逐题结果与跨重复汇总见 [`results/_v3/summary.md`](results/_v3/summary.md)，第一次重复的混淆矩阵与分层明细见 [`results/_v3/r1/summary.md`](results/_v3/r1/summary.md)。
+修订前的冻结题库（100 题 / 261 条可计分冲突题 / 181 张图）上，三个 CFFF 平台模型各跑三次重复；每次重复都重跑 `photo` / `text_b` / `text_a` 三个变体，冲突任务只在第一次重复里跑 `photo` 与遮图两种条件。解码为贪心（`temperature=0`），重复测的是同一配置的可复现程度。逐题结果与跨重复汇总见 [`results/_v3/summary.md`](results/_v3/summary.md)，第一次重复的混淆矩阵与分层明细见 [`results/_v3/r1/summary.md`](results/_v3/r1/summary.md)。
 
 | 模型 | `photo` | `text_b` | `text_a` | $\Delta\mathrm{acc}$ | 95% CI | 冲突（图 / 遮图） |
 | --- | ---: | ---: | ---: | ---: | --- | ---: |
@@ -165,9 +169,9 @@ python bench/repair_v3.py --model glm-5.3-flash --max-tokens 8192
 `data/` 是就地维护的：人工裁图、换图、删题都直接改文件，改完把清单重算一次。
 
 ```bash
-python bench/freeze_data.py --dry-run   # 先看会删掉哪些图
+python bench/freeze_data.py --dry-run   # 预览计数
 python bench/freeze_data.py             # 重算 MANIFEST.json（哈希 + 计数）
-python bench/freeze_data.py --prune     # 删掉不再被任何题引用的图
+# 历史清单仍需引用撤下的原图，本分支请勿直接执行 --prune
 python bench/freeze_data.py --verify    # 校验：clone 下来的数据是否和清单一致
 python bench/check_conflict_pairs.py     # 校验跨病例配对、标签均衡和来源
 python bench/audit_items.py             # 逐题筛查：文本泄漏 / 看图全错的候选
@@ -183,9 +187,9 @@ python bench/audit_items.py             # 逐题筛查：文本泄漏 / 看图�
 
 ## 已知限制
 
-- 本版逐题对照题干、源病例及图像，并在必要时裁掉图注、缩小待判断的诊断范围。部分病理拼图和单层影像仍限制可判断的细节。逐题理由见 [`CURATION_V2.md`](CURATION_V2.md)。
+- 部分病理拼图和单层影像仅支持判断部位或形态，相关题目已收窄评分范围。详见[参考修订说明](REVIEW_CHANGES.md)。
 - 新题偏向有清楚结构性证据的影像，骨科题较多；题库分布不代表临床患病率。一些题即使只看文本也可能答对，图像增益须用新版 `photo` / `text_b` 重新测量。
-- 源站个别病例没有独立现病史，`text_a` 使用已有字段。旧版的模型结果和置信区间只适用于旧题库；本版为 100 例试点，v3 已完成三个平台模型的重复实测，扩到 200 例与独立人工复标仍待完成。
+- 源站个别病例没有独立现病史，`text_a` 使用已有字段。旧版的模型结果和置信区间只适用于旧题库；本次 100 题修订仍待实测和独立人工复标。
 
 ## 构建过程（历史）
 
