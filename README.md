@@ -65,17 +65,36 @@ python src/cfff_eval/run_eval.py --model glm-5.3-flash --repeats 1 --workers 6 \
 
 # 跨重复汇总
 python src/cfff_eval/pool_repeats.py --root data/eval_results/cfff
+
+# 本地 GPU 小型 VLM（在装有 requirements 的 vLLM 环境中运行）
+python src/local_vlm_eval/run_vlm_eval.py \
+    --models qwen3-vl-8b-instruct,internvl3.5-8b \
+    --gpus 0,1,2,3 --tensor-parallel-size 2 --max-num-seqs 4 --workers 4 \
+    --max-tokens 16384
+# GLM-4.1V 在 vLLM 0.11 上需要 2.5MP 图像上限，通常单独运行：
+python src/local_vlm_eval/run_vlm_eval.py --models glm-4.1v-9b-thinking \
+    --gpus 4,6 --tensor-parallel-size 2 --max-num-seqs 4 --workers 4 \
+    --max-tokens 16384 --max-image-pixels 2500000
+
+# 本地结果汇总
+python src/cfff_eval/pool_repeats.py --root data/eval_results/local_vlm
 ```
 
 更多说明见 [`src/cfff_eval/README.md`](src/cfff_eval/README.md)、
 [`src/crawl/README.md`](src/crawl/README.md) 和
-[`data/eval_results/cfff/README.md`](data/eval_results/cfff/README.md)。
+[`data/eval_results/cfff/README.md`](data/eval_results/cfff/README.md)、
+[`data/eval_results/local_vlm/README.md`](data/eval_results/local_vlm/README.md)。
 
 ## 当前状态与限制
 
 - v4 CFFF 结果只有 **1 次重复**，不能与已移出当前树的旧 3 次重复基线直接比较。
 - 尚无独立临床专家复核；v4 干扰项审核是模型审核，不是完整临床审计。
 - 9 道图像质量受限题保留在描述性统计中，另有 9 组冲突题隔离。
-- 本地 GPU 小型 VLM 结果尚未运行；`data/eval_results/local_vlm/` 为占位。
-  对应脚本 [`src/local_vlm_eval/run_vlm_eval.py`](src/local_vlm_eval/run_vlm_eval.py)
-  原样保留，路径尚未迁移，需在有 GPU 的机器上修改后再运行。
+- 本地 GPU 小型 VLM 已完成 1 次重复的 r1 基线：
+  `qwen3-vl-8b-instruct`、`internvl3.5-8b`、`glm-4.1v-9b-thinking`。结果与逐项
+  限制见 [`data/eval_results/local_vlm/README.md`](data/eval_results/local_vlm/README.md)，
+  汇总见 [`data/eval_results/local_vlm/summary.md`](data/eval_results/local_vlm/summary.md)。
+  它们与 CFFF 评测的三个模型不同，不能混合计算或直接横向比较；本地结果也只有
+  1 次重复。GLM 因 vLLM 0.11 视觉路径对超过约 3800 视觉 token 的图片会卡死，
+  按仓库既有约定使用 `--max-image-pixels 2500000`（Qwen/InternVL 使用原生图像），
+  这使三者的图像输入条件并不完全相同。

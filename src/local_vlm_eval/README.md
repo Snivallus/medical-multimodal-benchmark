@@ -107,8 +107,13 @@ HF_ENDPOINT=https://hf-mirror.com hf download Qwen/Qwen3-VL-8B-Instruct \
   上下文约需 28GB，单卡放不下；正式运行用 `--tensor-parallel-size 2`。GLM-4.1V
   的 KV cache 很小，单卡也能跑，但共用同一命令时也用 TP=2。
 - 其他显存/吞吐旋钮：`--gpu-memory-utilization`（默认 0.90）、`--max-num-seqs`、
-  `--enforce-eager`、`--max-model-len`。不要用 `--max-image-pixels` 缩放图像来
-  省显存；它会改变评测输入，正式基线未使用。
+  `--enforce-eager`、`--max-model-len`。
+- 不要把 `--max-image-pixels` 当作省显存手段；它会改变评测输入。唯一需要的例外是
+  GLM-4.1V：vLLM 0.11 的视觉路径对超过约 3800 个视觉 token 的图片会卡死（仓库
+  历史提交 `5c014bb` 有记录），因此正式运行对 GLM 使用
+  `--max-image-pixels 2500000`，Qwen3-VL 与 InternVL3.5 保持原生图像预处理。
+  该上限会记录进 `run_manifest.json` 的 `max_image_pixels`，并且是跨模型比较的
+  caveat；同一命令对多模型运行时上限会施加到所有模型，通常应只为 GLM 单独传。
 
 ### 强制本地端点
 
