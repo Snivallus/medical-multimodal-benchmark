@@ -751,7 +751,7 @@ def dataset_identity(path, canonical, **settings):
     digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
     canonical_digest = hashlib.sha256(canonical.read_bytes()).hexdigest()
     return {
-        "dataset_version": "v2" if digest == canonical_digest else "custom",
+        "dataset_version": "v5" if digest == canonical_digest else "custom",
         "dataset_sha256": digest,
         **settings,
     }
@@ -779,6 +779,13 @@ def main():
         "--conflict-text-only",
         action="store_true",
         help="run the conflict task without images as a wording-only control",
+    )
+    parser.add_argument(
+        "--conflict-eligibility",
+        choices=["scoreable", "quarantined"],
+        default="scoreable",
+        help="evaluate only scoring-eligible conflicts (default) or only the "
+        "quarantined audit rows; the latter are never included in accuracy",
     )
     parser.add_argument(
         "--output",
@@ -1024,10 +1031,21 @@ def run_conflicts(args):
             if line:
                 records.append(json.loads(line))
 
+    eligibility = getattr(args, "conflict_eligibility", "scoreable")
     quarantined = sum(row.get('scoring_eligible') is False for row in records)
-    records = [row for row in records if row.get('scoring_eligible') is not False]
-    if quarantined:
-        print(f"[quality] skipped {quarantined} quarantined conflict records before --limit")
+    if eligibility == "quarantined":
+        records = [row for row in records if row.get('scoring_eligible') is False]
+        if not records:
+            print("[quality] no quarantined conflict records; nothing to audit")
+            return 0
+        print(
+            f"[quality] audit-only: selected {len(records)} quarantined record(s); "
+            "they are not scored"
+        )
+    else:
+        records = [row for row in records if row.get('scoring_eligible') is not False]
+        if quarantined:
+            print(f"[quality] skipped {quarantined} quarantined conflict records before --limit")
 
     if args.limit is not None:
         records = records[: args.limit]
@@ -1045,6 +1063,8 @@ def run_conflicts(args):
         CONFLICTS,
         input_mode="text_only" if args.conflict_text_only else "photo",
         model=args.model or llm.model_name(),
+        conflict_eligibility=eligibility,
+        audit_only=eligibility == "quarantined",
     )
     existing = resume_records(output, args.resume, identity)
 
@@ -1110,12 +1130,18 @@ def run_conflicts(args):
 
     write_jsonl(output, results)
 
-    summarise_conflicts(results)
-    risk_groups = {row['pair_id'] for row in records if row.get('quality_limited_sources')}
-    if risk_groups:
-        risk_ids = {row['conflict_id'] for row in records if row.get('pair_id') in risk_groups}
-        print(f"\nSensitivity analysis: exclude {len(risk_groups)} groups with known low-quality sources")
-        summarise_conflicts([row for row in results if row['conflict_id'] not in risk_ids])
+    if eligibility == "quarantined":
+        print(
+            f"\nAudit-only output for {sum(1 for row in results if not row.get('excluded'))} "
+            "quarantined row(s); accuracy is not computed"
+        )
+    else:
+        summarise_conflicts(results)
+        risk_groups = {row['pair_id'] for row in records if row.get('quality_limited_sources')}
+        if risk_groups:
+            risk_ids = {row['conflict_id'] for row in records if row.get('pair_id') in risk_groups}
+            print(f"\nSensitivity analysis: exclude {len(risk_groups)} groups with known low-quality sources")
+            summarise_conflicts([row for row in results if row['conflict_id'] not in risk_ids])
     print(f"\nresults -> {output} | {time.time() - started:.0f}s")
 
     return 0

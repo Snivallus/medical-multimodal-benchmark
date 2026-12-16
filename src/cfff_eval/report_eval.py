@@ -1,9 +1,7 @@
 """Aggregate model runs against the dataset version they evaluated.
 
 By default, read data/eval_results/cfff/r1/<model>/{items,conflicts}.jsonl.
-The result files carry the legacy checkpoint label ``v2``; that label is kept
-because it is part of the stored per-answer provenance, while the frozen data
-itself is the v4 format revision.
+Result files carry the current benchmark version label ``v5``.
 """
 
 import argparse
@@ -21,7 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA = REPO_ROOT / "data" / "benchmark"
 ITEMS = DATA / "items.jsonl"
 CONFLICTS = DATA / "conflict_items.jsonl"
-DATASET_VERSION = "v2"
+DATASET_VERSION = "v5"
 RESULTS = REPO_ROOT / "data" / "eval_results" / "cfff" / "r1"
 
 VARIANTS = ["photo", "text_b", "text_a"]

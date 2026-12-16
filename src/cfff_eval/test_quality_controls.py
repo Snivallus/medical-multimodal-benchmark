@@ -46,11 +46,43 @@ class QualityControlsTest(unittest.TestCase):
     def test_report_rejects_a_quarantined_gold(self):
         gold = next(row for row in self.rows if row['scoring_eligible'] is False)
         digest = hashlib.sha256(evaluate.CONFLICTS.read_bytes()).hexdigest()
-        result = {'conflict_id':gold['conflict_id'], 'dataset_version':'v2',
+        result = {'conflict_id':gold['conflict_id'], 'dataset_version':'v5',
                   'dataset_sha256':digest, 'input_mode':'photo'}
         with self.assertRaisesRegex(ValueError, 'quarantined'):
             report_eval.check_conflict_results([result], {gold['conflict_id']:gold},
-                                               'v2', digest, False, 'test')
+                                               'v5', digest, False, 'test')
+
+    def test_quarantined_audit_is_written_but_not_scored(self):
+        held = next(row for row in self.rows if row['scoring_eligible'] is False)
+        active = next(row for row in self.rows if row['scoring_eligible'])
+        with tempfile.TemporaryDirectory() as temp:
+            source, output = Path(temp)/'source.jsonl', Path(temp)/'out.jsonl'
+            evaluate.write_jsonl(source, [active, held])
+            args = Namespace(conflicts=str(source), output=str(output), limit=None,
+                             model='test-stub', max_tokens=16, retries=1, resume=False,
+                             workers=1, timeout=60, conflict_text_only=False,
+                             conflict_eligibility='quarantined')
+
+            def fake_call(row, *args, **kwargs):
+                self.assertEqual(row['conflict_id'], held['conflict_id'])
+                return {'conflict_id': row['conflict_id'], 'excluded': False, 'predicted': 'A'}
+
+            with patch.object(evaluate, 'evaluate_conflict', side_effect=fake_call) as call, \
+                 patch.object(evaluate, 'summarise_conflicts') as summarise, \
+                 contextlib.redirect_stdout(io.StringIO()):
+                evaluate.run_conflicts(args)
+
+            self.assertEqual(call.call_count, 1)
+            summarise.assert_not_called()
+            result = evaluate.read_jsonl(output)
+            self.assertEqual([row['conflict_id'] for row in result], [held['conflict_id']])
+            self.assertTrue(result[0]['audit_only'])
+            self.assertEqual(result[0]['dataset_sha256'],
+                             hashlib.sha256(source.read_bytes()).hexdigest())
+
+    def test_canonical_dataset_identity_is_v5(self):
+        identity = evaluate.dataset_identity(evaluate.CONFLICTS, evaluate.CONFLICTS)
+        self.assertEqual(identity['dataset_version'], 'v5')
 
     def test_partial_group_and_invisible_refutation_are_rejected(self):
         active = next(row for row in self.rows if row['scoring_eligible'] and row['label']=='反驳')

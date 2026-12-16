@@ -53,7 +53,7 @@ class DataSnapshotTest(unittest.TestCase):
             self.assertTrue(all(row["scoring_eligible"] for row in group))
             self.assertCountEqual([row["label"] for row in group], ["支持", "反驳", "信息不足"])
         self.assertEqual(Counter(r["label"] for r in self.conflicts if r["scoring_eligible"]),
-                         Counter({"支持": 91, "反驳": 91, "信息不足": 91}))
+                         Counter({"支持": 95, "反驳": 95, "信息不足": 95}))
 
     def test_manifest_covers_current_images(self):
         manifest = json.loads((DATA / "MANIFEST.json").read_text(encoding="utf-8"))

@@ -13,6 +13,10 @@ images and the same scoring rule. This script only automates the plumbing:
     python src/local_vlm_eval/run_vlm_eval.py --gpus 0,1,2
     python src/local_vlm_eval/run_vlm_eval.py --gpus 0,1,2,3,4,5 --tensor-parallel-size 2
 
+By default every model is evaluated for three repeats. Each repeat writes the
+three diagnosis variants, both scoreable conflict conditions, and separate
+``*_quarantined.jsonl`` audit files for rows that remain excluded from scoring.
+
 Model paths default to ``$MEDBENCH_MODELS`` (``<repo>/models/medbench``) and
 can be overridden with ``--model-root``. By default the interpreter running
 this script (and its vLLM) is used; pass ``--python`` or set
@@ -36,8 +40,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EVALUATE = REPO_ROOT / "src" / "cfff_eval" / "evaluate.py"
-RESULTS = REPO_ROOT / "data" / "eval_results" / "local_vlm" / "r1"
-SMOKE = RESULTS.parent / "_smoke"
+RESULTS = REPO_ROOT / "data" / "eval_results" / "local_vlm"
+SMOKE = RESULTS / "_smoke"
 
 MODELS = {
     "qwen3-vl-8b-instruct": {
@@ -545,6 +549,8 @@ def write_manifest(
     max_model_len=None,
     enforce_eager=False,
     max_image_pixels=None,
+    repeats=3,
+    first_repeat=1,
 ):
     """Record what was run and merge with an earlier manifest if one exists.
 
@@ -576,6 +582,7 @@ def write_manifest(
     }
 
     models = dict(previous.get("models") or {})
+    repeat_list = list(range(first_repeat, repeats + 1))
 
     for name, gpu in zip(names, gpus):
         model_path = Path(model_root) / MODELS[name]["dir"]
@@ -593,6 +600,8 @@ def write_manifest(
             "enforce_eager": enforce_eager,
             "max_image_pixels": max_image_pixels,
             "variants": ["photo", "text_b", "text_a"],
+            "conflict_modes": ["photo", "text_only"],
+            "repeats": repeat_list,
             "limit": limit,
             "skip_conflicts": skip_conflicts,
             "git_commit": commit,
@@ -619,6 +628,8 @@ def write_manifest(
         # Explicit override; null means the per-model default recorded below.
         "max_model_len": max_model_len,
         "variants": ["photo", "text_b", "text_a"],
+        "conflict_modes": ["photo", "text_only"],
+        "repeats": repeat_list,
         "limit": limit,
         "skip_conflicts": skip_conflicts,
         "models": models,
@@ -701,6 +712,18 @@ def main():
         action="store_true",
         help="disable CUDA graphs; slower, but more robust when sharing a GPU",
     )
+    parser.add_argument(
+        "--repeats",
+        type=int,
+        default=3,
+        help="number of repeat directories r1..rN to run (default: 3)",
+    )
+    parser.add_argument(
+        "--first-repeat",
+        type=int,
+        default=1,
+        help="first repeat to run; earlier repeats are assumed already present",
+    )
     parser.add_argument("--smoke", action="store_true", help="5 items and 5 conflicts only")
     parser.add_argument("--skip-conflicts", action="store_true")
     args = parser.parse_args()
@@ -735,6 +758,10 @@ def main():
 
     if args.workers < 1:
         raise SystemExit("--workers must be at least 1")
+    if args.repeats < 1 or args.first_repeat < 1:
+        raise SystemExit("--repeats and --first-repeat must be at least 1")
+    if args.first_repeat > args.repeats:
+        raise SystemExit("--first-repeat must not exceed --repeats")
 
     python = resolve_python(args.python)
     check_python_environment(python)
@@ -785,12 +812,13 @@ def main():
             max_model_len=args.max_model_len,
             enforce_eager=args.enforce_eager,
             max_image_pixels=args.max_image_pixels,
+            repeats=args.repeats,
+            first_repeat=args.first_repeat,
         )
 
         def run_model(name):
-            out_dir = root / name
             log_dir = root / "_logs" / name
-            out_dir.mkdir(parents=True, exist_ok=True)
+            log_dir.mkdir(parents=True, exist_ok=True)
             limit = ["--limit", "5"] if args.smoke else []
             image_cap = (
                 ["--max-image-pixels", str(args.max_image_pixels)]
@@ -799,28 +827,34 @@ def main():
             )
             outputs = []
 
-            run_evaluate(
-                name,
-                python,
-                out_dir / "items.jsonl",
-                [
-                    "--variants",
-                    "photo,text_b,text_a",
-                    "--max-tokens",
-                    str(args.max_tokens),
-                    "--workers",
-                    str(args.workers),
-                    *limit,
-                    *image_cap,
-                ],
-                log_dir,
-                "items",
-                MODELS[name]["port"],
-            )
-            validate_output(out_dir / "items.jsonl", name, "items")
-            outputs.append(out_dir / "items.jsonl")
+            for repeat in range(args.first_repeat, args.repeats + 1):
+                out_dir = root / f"r{repeat}" / name
+                out_dir.mkdir(parents=True, exist_ok=True)
 
-            if not args.skip_conflicts:
+                run_evaluate(
+                    name,
+                    python,
+                    out_dir / "items.jsonl",
+                    [
+                        "--variants",
+                        "photo,text_b,text_a",
+                        "--max-tokens",
+                        str(args.max_tokens),
+                        "--workers",
+                        str(args.workers),
+                        *limit,
+                        *image_cap,
+                    ],
+                    log_dir,
+                    f"r{repeat}_items",
+                    MODELS[name]["port"],
+                )
+                validate_output(out_dir / "items.jsonl", name, "items")
+                outputs.append(out_dir / "items.jsonl")
+
+                if args.skip_conflicts:
+                    continue
+
                 conflict_runs = [
                     ("conflicts", "conflicts.jsonl", []),
                     (
@@ -831,27 +865,42 @@ def main():
                 ]
 
                 for label, filename, extra in conflict_runs:
+                    common = [
+                        "--mode",
+                        "conflicts",
+                        *extra,
+                        "--max-tokens",
+                        str(args.max_tokens),
+                        "--workers",
+                        str(args.workers),
+                        *limit,
+                        *image_cap,
+                    ]
+                    scoreable = out_dir / filename
                     run_evaluate(
                         name,
                         python,
-                        out_dir / filename,
-                        [
-                            "--mode",
-                            "conflicts",
-                            *extra,
-                            "--max-tokens",
-                            str(args.max_tokens),
-                            "--workers",
-                            str(args.workers),
-                            *limit,
-                            *image_cap,
-                        ],
+                        scoreable,
+                        common,
                         log_dir,
-                        label,
+                        f"r{repeat}_{label}",
                         MODELS[name]["port"],
                     )
-                    validate_output(out_dir / filename, name, "conflicts")
-                    outputs.append(out_dir / filename)
+                    validate_output(scoreable, name, "conflicts")
+                    outputs.append(scoreable)
+
+                    audit = out_dir / (filename.removesuffix(".jsonl") + "_quarantined.jsonl")
+                    run_evaluate(
+                        name,
+                        python,
+                        audit,
+                        common + ["--conflict-eligibility", "quarantined"],
+                        log_dir,
+                        f"r{repeat}_{label}_quarantined",
+                        MODELS[name]["port"],
+                    )
+                    validate_output(audit, name, "conflicts")
+                    outputs.append(audit)
 
             print(
                 f"[{name}] done: {', '.join(str(path) for path in outputs)}",

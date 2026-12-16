@@ -81,7 +81,7 @@ def model_block(name, repeats):
         return None
 
     lines = [f"## {name}", ""]
-    lines.append("| 变体 | " + " | ".join(f"{label} (n)" for label, _ in per_repeat) + " | 合并均值 | 极差 |")
+    lines.append("| 变体 | " + " | ".join(f"{label} ($n$)" for label, _ in per_repeat) + " | 合并均值 | 极差 |")
     lines.append("| --- | " + " | ".join("---:" for _ in per_repeat) + " | ---: | ---: |")
 
     for variant in VARIANTS:
@@ -97,7 +97,7 @@ def model_block(name, repeats):
                 continue
 
             means.append(report.mean(list(scores.values())))
-            cells.append(f"{means[-1]:.3f} ({len(scores)})")
+            cells.append(f"${means[-1]:.3f}$ (${len(scores)}$)")
 
             for item, score in scores.items():
                 pooled_items.setdefault(item, []).append(score)
@@ -106,8 +106,8 @@ def model_block(name, repeats):
             continue
 
         pooled = report.mean([report.mean(values) for values in pooled_items.values()])
-        spread = f"{max(means) - min(means):.3f}" if len(means) > 1 else "n/a"
-        lines.append(f"| `{variant}` | " + " | ".join(cells) + f" | {pooled:.3f} | {spread} |")
+        spread = f"${max(means) - min(means):.3f}$" if len(means) > 1 else "n/a"
+        lines.append(f"| `{variant}` | " + " | ".join(cells) + f" | ${pooled:.3f}$ | {spread} |")
 
     lines.append("")
 
@@ -126,11 +126,15 @@ def model_block(name, repeats):
         deltas.append((label, report.mean([difference for _, difference in pairs]), pairs))
 
     if any(pairs for _, _, pairs in deltas):
-        lines.append("| 重复 | $\\Delta\\mathrm{acc}$ | n |")
+        lines.append("| 重复 | $\\Delta\\mathrm{acc}$ | $n$ |")
         lines.append("| --- | ---: | ---: |")
 
         for label, value, pairs in deltas:
-            lines.append(f"| {label} | {report.signed(value) if pairs else 'n/a'} | {len(pairs)} |")
+            lines.append(
+                f"| {label} | "
+                + (f"${report.signed(value)}$" if pairs else "n/a")
+                + f" | ${len(pairs)}$ |"
+            )
 
         lines.append("")
 
@@ -143,18 +147,18 @@ def model_block(name, repeats):
         pooled_values = [report.mean(values) for values in pooled.values()]
 
         values = [value for _, value, pairs in deltas if pairs]
-        spread = f"{max(values) - min(values):.3f}" if len(values) > 1 else "n/a"
+        spread = f"${max(values) - min(values):.3f}$" if len(values) > 1 else "n/a"
         lines.append(
-            f"- 合并 $\\Delta\\mathrm{{acc}}$ = **{report.signed(report.mean(values))}**"
-            + (f"（各次 {report.signed(min(values))} 至 {report.signed(max(values))}，极差 {spread}）" if len(values) > 1 else "")
+            f"- 合并 $\\Delta\\mathrm{{acc}}$ = **${report.signed(report.mean(values))}$**"
+            + (f" (各次 ${report.signed(min(values))}$ 至 ${report.signed(max(values))}$，极差 {spread})" if len(values) > 1 else "")
         )
 
         ci = report.bootstrap_ci(pooled_values)
         first_pairs = next(pairs for _, _, pairs in deltas if pairs)
         p_value, positive, negative = report.sign_test([difference for _, difference in first_pairs])
         lines.append(
-            f"- 逐题先取重复均值的 95% CI {report.interval(ci)}（n = {len(pooled_values)}）；"
-            f"{deltas[0][0]} 符号检验 $p$ = {p_value:.3f}（+{positive} / −{negative}）"
+            f"- 逐题先取重复均值的 $95\\%$ CI ${report.interval(ci)}$ ($n = {len(pooled_values)}$); "
+            f"{deltas[0][0]} 符号检验 $p$ = ${p_value:.3f}$ ($+{positive}$ / $-{negative}$)"
         )
         lines.append("")
 
@@ -169,48 +173,99 @@ def model_block(name, repeats):
     flipped = sorted(key for key, values in repeated.items() if len(set(values)) > 1)
 
     if repeated:
+        flip_rate = len(flipped) / len(repeated)
         lines.append(
-            f"- 逐题翻转：{len(flipped)} / {len(repeated)} 个（题目, 变体）在重复之间分数不一致，"
-            f"不一致率 {len(flipped) / len(repeated):.1%}"
+            f"- 逐题翻转: ${len(flipped)}$ / ${len(repeated)}$ 个 (题目、变体)在重复之间分数不一致，"
+            f"不一致率 ${flip_rate * 100:.1f}\\%$."
         )
         lines.append("")
 
     if flipped:
         ids = sorted({item for item, _ in flipped})
         listing = ", ".join(ids[:15]) + (" ..." if len(ids) > 15 else "")
-        lines.append(f"- 翻转涉及 {len(ids)} 道题：{listing}")
+        lines.append(f"- 翻转涉及 ${len(ids)}$ 道题: {listing}")
         lines.append("")
 
     return "\n".join(lines)
 
 
-def conflicts_block(name, repeat):
-    """Conflict accuracy for the one repeat that carries the conflict task."""
+def conflicts_block(name, repeats):
+    """Conflict accuracy and repeat stability across every repeat that carries the task."""
 
-    rows = []
-    for filename in CONFLICT_FILES:
-        file = repeat / name / filename
+    by_mode = defaultdict(dict)
 
-        if file.is_file():
-            rows.extend(scored(read(file)))
+    for repeat in repeats:
+        for filename in CONFLICT_FILES:
+            file = repeat / name / filename
+            if not file.is_file():
+                continue
+            for row in scored(read(file)):
+                mode = "text_only" if row.get("input_mode") == "text_only" else "photo"
+                by_mode[mode].setdefault(repeat.name, {})[row["conflict_id"]] = bool(
+                    row.get("correct")
+                )
 
-    if not rows:
+    if not by_mode:
         return None
 
-    modes = defaultdict(list)
-    for row in rows:
-        modes["text_only" if row.get("input_mode") == "text_only" else "photo"].append(row)
-
-    lines = [f"### {name} 冲突任务（{repeat.name}）", "", "| 条件 | n | 准确率 |", "| --- | ---: | ---: |"]
+    labels = [repeat.name for repeat in repeats]
+    lines = [
+        f"### {name} 冲突任务",
+        "",
+        "| 条件 | " + " | ".join(f"{label} ($n$)" for label in labels) + " | 合并均值 | 极差 |",
+        "| --- | " + " | ".join("---:" for _ in labels) + " | ---: | ---: |",
+    ]
 
     for mode in ("photo", "text_only"):
-        subset = modes.get(mode, [])
-
-        if not subset:
+        per_repeat = by_mode.get(mode, {})
+        if not per_repeat:
             continue
 
-        accuracy = report.mean([1.0 if row.get("correct") else 0.0 for row in subset])
-        lines.append(f"| `{mode}` | {len(subset)} | {accuracy:.3f} |")
+        cells = []
+        per_repeat_means = []
+        for label in labels:
+            scores = per_repeat.get(label, {})
+            if not scores:
+                cells.append("n/a")
+                continue
+            accuracy = report.mean([1.0 if value else 0.0 for value in scores.values()])
+            per_repeat_means.append(accuracy)
+            cells.append(f"${accuracy:.3f}$ (${len(scores)}$)")
+
+        pooled_ids = sorted({key for scores in per_repeat.values() for key in scores})
+        pooled = report.mean(
+            [
+                report.mean(
+                    [1.0 if per_repeat[label][key] else 0.0
+                     for label in labels if key in per_repeat.get(label, {})]
+                )
+                for key in pooled_ids
+            ]
+        )
+        spread = (
+            f"${max(per_repeat_means) - min(per_repeat_means):.3f}$"
+            if len(per_repeat_means) > 1
+            else "n/a"
+        )
+        lines.append(
+            f"| `{mode}` | " + " | ".join(cells) + f" | ${pooled:.3f}$ | {spread} |"
+        )
+
+    lines.append("")
+    for mode in ("photo", "text_only"):
+        per_repeat = by_mode.get(mode, {})
+        keys = sorted({key for scores in per_repeat.values() for key in scores})
+        repeated = {
+            key: [bool(scores[key]) for label, scores in per_repeat.items() if key in scores]
+            for key in keys
+        }
+        repeated = {key: values for key, values in repeated.items() if len(values) > 1}
+        if not repeated:
+            continue
+        flipped = [key for key, values in repeated.items() if len(set(values)) > 1]
+        lines.append(
+            f"- `{mode}` 逐题翻转: ${len(flipped)}$ / ${len(repeated)}$ 个 `conflict_id` 在重复间答案不一致."
+        )
 
     lines.append("")
     return "\n".join(lines)
@@ -239,11 +294,11 @@ def main():
         raise SystemExit(f"no model directories under {repeats[0]}")
 
     blocks = [
-        f"# 重复基线汇总（{len(repeats)} 次重复）",
+        f"# 重复基线汇总 (${len(repeats)}$ 次重复)",
         "",
-        f"重复目录：{', '.join(path.name for path in repeats)}。"
-        "冲突任务只在第一次重复中执行，因此它没有跨重复的稳定性信息；"
-        "每个变体列后面的括号是该次重复实际计入的题数。",
+        f"重复目录: {', '.join(path.name for path in repeats)}. "
+        "每个条件列出各次实际计入的题数; 合并均值先对每个 conflict_id 跨重复取均值，"
+        "再对 conflict_id 等权取均值.",
         "",
     ]
 
@@ -253,7 +308,7 @@ def main():
         if block:
             blocks.append(block)
 
-        conflict = conflicts_block(name, repeats[0])
+        conflict = conflicts_block(name, repeats)
 
         if conflict:
             blocks.append(conflict)

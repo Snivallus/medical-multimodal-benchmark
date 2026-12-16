@@ -1,23 +1,23 @@
 {
-  "generated_at": "2026-12-15T23:05:32+0800",
+  "generated_at": "2026-12-16T17:58:55+0800",
   "counts": {
     "items": 100,
     "conflict_items": 300,
     "cases": 100,
-    "images": 172
+    "images": 174
   },
   "files": {
     "items.jsonl": {
-      "bytes": 234611,
-      "sha256": "a2aa65a48c78a0933b52f30b538cab1df0547630df8a51df7554f040718c1800"
+      "bytes": 236725,
+      "sha256": "4730d3dd7a79633204db62dae58bac830b1d50f14cca346d7a7308aa53f9dd23"
     },
     "conflict_items.jsonl": {
-      "bytes": 380809,
-      "sha256": "cdd3de4623d4b9c68008a65f6e1d845b4292ea80782d9ede89248babe9309f82"
+      "bytes": 379914,
+      "sha256": "2422397b7cc34b8606d0c41fdbff2125004081195cadc1745b453f4f002fdd43"
     },
     "cases.jsonl": {
-      "bytes": 278815,
-      "sha256": "2a175aded8d6f2c94c935e47623d4999039fd6bfe5d526d7c89bc93ca3db9a29"
+      "bytes": 278887,
+      "sha256": "9e0aa02e72c576f6caa8f47501e48d8853d844926d1307d118171b6f1aec40af"
     }
   },
   "images": [
@@ -517,6 +517,11 @@
       "sha256": "527d2ab5a70002f5cf5d287cfdf3338894b1f0b7e66cb399793e9e0e7df408d0"
     },
     {
+      "path": "case_0965/img_02.jpg",
+      "bytes": 1399780,
+      "sha256": "8ee5b8fe1c4b017b65de8c6b17811cea6436b4c0f55509860b32094c6be19e0e"
+    },
+    {
       "path": "case_1083/img_00.jpg",
       "bytes": 509509,
       "sha256": "17ef446fd238d824d294bc2e37ddd38559a8bf2d5bbd392c6356b1cff7908777"
@@ -637,6 +642,16 @@
       "sha256": "2a243139d1c5e0ad1f707a891be62d64c19be9b6a09652205015cbc2a8dd21db"
     },
     {
+      "path": "case_2091/img_06.jpg",
+      "bytes": 39793,
+      "sha256": "93ee4a1f4a9898118ab417fdb7aee7a481ebcec0edb8ff543a9594fdc9788b50"
+    },
+    {
+      "path": "case_2091/img_07.jpg",
+      "bytes": 45201,
+      "sha256": "b73ce2aa600ba7e498f04bcbaaaf3cc1e1df508cd87c34087dbfb788cd19a147"
+    },
+    {
       "path": "case_2103/img_01.jpg",
       "bytes": 304530,
       "sha256": "c3b8ef4b89cfe8d3465377d6f9ef81ba002c93bfffc9307d10f70cba07f0d568"
@@ -725,11 +740,6 @@
       "path": "conflict_sources/case_0255/img_01_01.jpg",
       "bytes": 22944,
       "sha256": "8295ddad238a7e57fa0f21dc2d661d5ee70d11cc659410ee631d575b6abfbf2f"
-    },
-    {
-      "path": "conflict_sources/case_0310/img_00_01.jpg",
-      "bytes": 156253,
-      "sha256": "502a1be93b02e80cbdfd314c9495597ebd892c80ffdf6e5bee45d751e256e45a"
     },
     {
       "path": "conflict_sources/case_0336/img_00_01.jpg",

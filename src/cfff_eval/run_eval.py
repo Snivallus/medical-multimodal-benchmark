@@ -7,9 +7,12 @@ already finished. One directory per repeat also keeps every number attributable
 to the run that produced it. Pass ``--results-dir`` to keep a revised dataset
 from mixing with an older baseline.
 
-Only the first repeat carries the conflict task: the conflict pass is a single
-sample by design, and duplicating it into three directories would suggest a
-precision the data does not have.
+Every repeat carries both the diagnosis task and the two conflict conditions.
+For each conflict condition, the separate scoreable run writes
+``conflicts*.jsonl`` and an audit-only run writes
+``conflicts*_quarantined.jsonl`` for the rows that remain excluded from the
+accuracy denominator. The union is full coverage of the 300 candidate records,
+without pretending that the quarantined rows have a scoreable gold label.
 """
 
 import argparse
@@ -139,19 +142,31 @@ def main():
         if not ok:
             failed.append(f"r{repeat} items")
 
-        if repeat != 1 or args.skip_conflicts or not args.conflict_modes:
+        if args.skip_conflicts or not args.conflict_modes:
             continue
 
         for mode in [mode.strip() for mode in args.conflict_modes.split(",") if mode.strip()]:
-            conflicts = results_root / "r1" / name / "conflicts.jsonl"
-            if mode == "text_only":
-                conflicts = results_root / "r1" / name / "conflicts_text_only.jsonl"
-            command = base + ["--mode", "conflicts", "--output", str(conflicts)]
-            if mode == "text_only":
-                command.append("--conflict-text-only")
-            ok = run_step(f"{name} r1 conflicts/{mode}", command, log_path)
+            stem = "conflicts_text_only" if mode == "text_only" else "conflicts"
+            output = results_root / f"r{repeat}" / name / f"{stem}.jsonl"
+            extra = ["--conflict-text-only"] if mode == "text_only" else []
+
+            common = base + ["--mode", "conflicts", *extra]
+            command = common + ["--output", str(output)]
+            ok = run_step(f"{name} r{repeat} conflicts/{mode} scoreable", command, log_path)
             if not ok:
-                failed.append(f"conflicts/{mode}")
+                failed.append(f"r{repeat} conflicts/{mode} scoreable")
+
+            audit = output.with_name(f"{stem}_quarantined.jsonl")
+            audit_command = common + [
+                "--conflict-eligibility", "quarantined", "--output", str(audit)
+            ]
+            ok = run_step(
+                f"{name} r{repeat} conflicts/{mode} quarantined-audit",
+                audit_command,
+                log_path,
+            )
+            if not ok:
+                failed.append(f"r{repeat} conflicts/{mode} quarantined-audit")
 
     if failed:
         print(f"[{name}] steps that need a rerun: {', '.join(failed)}", flush=True)
