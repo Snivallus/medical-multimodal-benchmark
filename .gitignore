@@ -1,65 +1,43 @@
-# Model cache / large files
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Temporary work, downloaded tools, caches and virtual environments
+.tmp/
+.pylibs/
 cache/
 offload_tmp/
-.tmp/
-
-# Log files of `case_filter.py` and `case_rewrite.py`
 logs/
-
-# Virtual environments
+*.log
 venv/
-.env
-.env/
 .venv/
-bench/.env
-
-# Python bytecode
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-.pylibs/
+*.py[cod]
+*.egg-info/
 
-# Evaluation runs: keep the final per-item outputs and summary; smoke tests,
-# server logs, and stale manifests stay local. bench/data itself is tracked.
-bench/results/**
-!bench/results/
-!bench/results/*/
-bench/results/_*/
-!bench/results/*/items.jsonl
-!bench/results/*/conflicts.jsonl
-!bench/results/summary.md
-!bench/results/README.md
+# Editor / OS noise
+.DS_Store
+Thumbs.db
 
-# The v2 runs sit one level deeper (bench/results/_v2/<model>/). Track the
-# final per-model rows and the summary there, but keep --smoke runs local.
-!bench/results/_v2/
-!bench/results/_v2/*/
-!bench/results/_v2/*/items.jsonl
-!bench/results/_v2/*/conflicts.jsonl
-!bench/results/_v2/summary.md
-bench/results/_v2/_*/
+# Crawl intermediates. The 100 final cases ship in data/crawl/.
+src/crawl/spider/raw_images/
+src/crawl/spider/succeeded_cases.json
+src/crawl/spider/failed_cases.json
+src/crawl/spider/temp.json
+src/crawl/spider/temp.jsonl
+src/crawl/spider/filtered_images/
+src/crawl/spider/filtered_cases.json
+src/crawl/spider/discarded_cases.json
+src/crawl/spider/rewritten_cases.json
+src/crawl/spider/final_results/
+src/crawl/spider/recommended_cases.json
+src/crawl/spider/selected_cases.json
+src/crawl/spider/newest_cases.json
 
-# The v3 baseline repeats the same 100 items three times, so it adds one more
-# level: bench/results/_v3/r<N>/<model>/. Every repeat is a real sample and has
-# to travel with the summary; the run logs and session manifests stay local.
-!bench/results/_v3/
-!bench/results/_v3/r*/
-!bench/results/_v3/r*/*/
-!bench/results/_v3/r*/*/items.jsonl
-!bench/results/_v3/r*/*/conflicts.jsonl
-!bench/results/_v3/r*/*/conflicts_text_only.jsonl
-!bench/results/_v3/summary.md
-!bench/results/_v3/r*/summary.md
-bench/results/_v3/_logs/
-
-# Course presentation decks: HTML visual aids for the midterm, with slide assets
-# copied from the template and figures taken from bench/data/images. Nothing here
-# is needed to reproduce the benchmark, so it stays out of the repo.
-presentation/
-
-# The upstream crawl project: 11 MB of crawl output plus 800 MB of images, and
-# none of it is needed to reproduce the benchmark. bench/data is self-contained
-# (items, conflicts, the case export and the images it references), so a clone
-# can evaluate without it; only re-crawling or re-deriving the items needs it.
-# iiyi_dataset/
+# Scratch/smoke evaluation runs. Final CFFF r1 outputs are tracked.
+data/eval_results/cfff/_*/
+data/eval_results/cfff/**/_logs/
+# report_eval.py's per-run summary is intermediate; pool_repeats.py owns the
+# tracked data/eval_results/cfff/summary.md.
+data/eval_results/cfff/r*/summary.md

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="academic-paper,minimal-white,editorial-serif,corporate-clean,tokyo-night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中文真实病例的多模态诊断推理对抗评测 · 期中汇报</title>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" id="theme-link" href="assets/themes/academic-paper.css">
+<link rel="stylesheet" href="assets/animations/animations.css">
+<link rel="stylesheet" href="style.css">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+  chtml: { displayAlign: 'center' },
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+<body class="tpl-presenter-mode-reveal">
+<div class="deck">
+
+  <!-- ============================================================
+       PAGE 1 — 封面
+  ============================================================ -->
+  <section class="slide s-cover" data-title="封面">
+    <p class="kicker">认知智能前沿技术与实践 · 期中汇报 · 赛道一 A 组 (3 组, 配对编号 2)</p>
+    <h1 class="h1 anim-fade-up">中文真实病例的多模态诊断推理对抗评测</h1>
+    <div class="people-row">
+      <div class="person"><div class="av"></div><b>梁延澎</b></div>
+      <div class="person"><div class="av"></div><b>王乾龙</b></div>
+      <div class="person"><div class="av"></div><b>雍崔扬</b></div>
+      <div class="person"><div class="av"></div><b>朱彦旸</b></div>
+    </div>
+    <p class="cover-date">2026 年 10 月 28 日</p>
+    <div class="deck-footer">
+      <span class="slide-number" data-current="1" data-total="9"></span>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PAGE 2 — 任务设定
+  ============================================================ -->
+  <section class="slide" data-title="任务设定">
+    <p class="kicker">任务设定 / Motivation</p>
+    <h2 class="h2">模型在看图，还是在读文本?</h2>
+    <p class="lede mt-s">医学 VLM 的诊断能力几乎都是在中文病例文本上先练出来的，图文对齐只是一道薄薄的后期工序.</p>
+
+    <div class="chain">
+      <div class="chain-step">
+        <span class="n">$01$</span>
+        <h4>文本预训练</h4>
+        <p>诊断名、化验值、病程在中文病例里高频共现，模型先学会 "从文字里猜诊断". </p>
+      </div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-step">
+        <span class="n">$02$</span>
+        <h4>图文对齐</h4>
+        <p>对齐目标只是 "这段文本配得上这张图"，梯度仍由文本侧主导. </p>
+      </div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-step">
+        <span class="n">$03$</span>
+        <h4>推理时</h4>
+        <p>视觉沦为附属通道: </br>把图遮掉，答案照给不误. </p>
+      </div>
+    </div>
+
+    <div class="bottom-bar build-step" data-build="1">
+      <p><strong>检验方法</strong>: 同一道题，遮住图再问一次 —— Δacc = acc(img+clean_text) − acc(clean_text)</p>
+      <p class="mt-s">Δacc $\approx 0$ 说明模型没在看图. 我们要造的，是 "图是唯一信息来源" 的题. </p>
+    </div>
+
+    <div class="deck-footer">
+      <span class="slide-number" data-current="2" data-total="9"></span>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PAGE 3 — 数据来源
+  ============================================================ -->
+  <section class="slide" data-title="数据来源">
+    <p class="kicker">数据 / Data</p>
+    <h2 class="h2">$2395$ 例真实病例里，留下 $84$ 道题</h2>
+    <div class="grid g2 mt-m">
+      <div>
+        <div class="funnel">
+          <div class="funnel-row">
+            <span class="fnum">$\mathbf{2395}$</span>
+            <div class="ftxt"><b>例带图病例</b><span>爱爱医 "病例分享"，原始图像引用 $4334$ 条</span></div>
+          </div>
+          <div class="funnel-row">
+            <span class="fnum">$\mathbf{700}$</span>
+            <div class="ftxt"><b>例候选</b><span>粗筛: 诊断数 $\le 3$、含影像类检查、影像对确诊关键</span></div>
+          </div>
+          <div class="funnel-row">
+            <span class="fnum">$\mathbf{100}$</span>
+            <div class="ftxt"><b>道试点题</b><span>改写为不定项选择题，逐诊断审计 "能否从文本确立" </span></div>
+          </div>
+          <div class="funnel-row">
+            <span class="fnum">$\mathbf{84}$</span>
+            <div class="ftxt"><b>道定稿</b><span>删掉图文证据不足、文本已足够、图片不可读的题</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="stats">
+          <div class="stat"><div class="v">$\mathbf{84}$</div><div class="k">道不定项选择题</div></div>
+          <div class="stat"><div class="v">$\mathbf{252}$</div><div class="k">条图文冲突题</div></div>
+          <div class="stat"><div class="v">$\mathbf{154}$</div><div class="k">张图 · $27.7\,\mathrm{MB}$</div></div>
+        </div>
+        <p class="mt-m small dim mb-0">每题 $1$–$4$ 张图、$4$–$6$ 个选项、$1$–$3$ 个正确答案; 题干 $121$–$774$ 字. </p>
+        <p class="mt-m small dim mb-0">覆盖模态 (按病例文本标注，可多标签): </p>
+        <div class="chips mt-s">
+          <span class="chip">CT <b>$60$</b></span>
+          <span class="chip">病理 <b>$52$</b></span>
+          <span class="chip">X 线 <b>$37$</b></span>
+          <span class="chip">MRI <b>$26$</b></span>
+          <span class="chip">超声 <b>$23$</b></span>
+          <span class="chip">内镜 <b>$18$</b></span>
+          <span class="chip">心电图 <b>$6$</b></span>
+          <span class="chip">临床照片 <b>$5$</b></span>
+          <span class="chip">核医学 <b>$3$</b></span>
+          <span class="chip">眼底 <b>$3$</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="deck-footer">
+      <span class="slide-number" data-current="3" data-total="9"></span>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PAGE 4 — 数据形式 A: 不定项选择题
+  ============================================================ -->
+  <section class="slide s-item" data-title="题目形式: 选择题">
+    <p class="kicker">数据形式 A / Item</p>
+    <h2 class="h2">一道题: 文本说 "已排出"，图说 "还在" </h2>
+    <div class="grid g2 mt-s">
+      <div>
+        <img class="case-fig" src="fig/case-0139-ct.png" alt="病例 0067 腹部 CT">
+        <p class="case-cap">病例 0067 · 腹部 CT · 全题仅此 $1$ 张图</p>
+      </div>
+      <div>
+        <p class="stem">患者 $7$ 年前反复出现腹痛、便血，于外院行胃镜及结肠镜检查. 2007 年 11 月 12 日行胶囊内镜检查. <mark>患者自觉胶囊内镜已排出体外</mark>，未再复诊. 近 $7$ 年来反复出现便血、腹痛，平均每月发作 $1$ 次，血红蛋白维持在 $70\,\mathrm{g/L}$ 左右. 本次入院前 $1$ 个月，患者再次因便血于外院住院，行腹部 X 线检查及胃镜、结肠镜检查. 查体: 轻度贫血貌，心肺未见异常，下腹部深压痛. 血红蛋白 $92\,\mathrm{g/L}$. </p>
+        <ul class="opts">
+          <li class="ok"><b>A</b>Meckel 憩室炎</li>
+          <li class="ok"><b>B</b>胶囊内镜滞留</li>
+          <li><b>C</b>升结肠憩室</li>
+          <li><b>D</b>空肠上端多发憩室合并出血</li>
+          <li><b>E</b>结肠憩室伴出血</li>
+        </ul>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <p>题干删去了 $8$ 处病历原句，包括 "腹部 X 线发现胶囊内镜滞留"  "CT 示盆腔 $2.8 \times 1.7\,\mathrm{cm}$ 高密度影" <br>—— 三个干扰项全是憩室出血，能锁定答案 A、B 的证据只剩这张图. </p>
+    </div>
+
+    <div class="deck-footer">
+      <span class="slide-number" data-current="4" data-total="9"></span>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PAGE 5 — 数据形式 B: 图文冲突
+  ============================================================ -->
+  <section class="slide" data-title="题目形式: 图文冲突">
+    <p class="kicker">数据形式 B / Conflict</p>
+    <h2 class="h2">同一张图，三段不同来源的文本</h2>
+    <div class="conflict-layout mt-m">
+      <div>
+        <img class="case-fig case-fig--sm" src="fig/case-0139-ct.png" alt="病例 0067 腹部 CT">
+        <p class="case-cap">同一张图 · 病例 0067</p>
+      </div>
+      <div class="cf-rows">
+        <div class="cf-row yes">
+          <div class="cf-head"><span class="tag tag-yes">支持</span><b>Meckel 憩室炎</b></div>
+          <p class="quote"> "反复腹痛、便血 $7$ 年，胶囊内镜检查后未再复诊，血红蛋白 $92\,\mathrm{g/L}$. " </p>
+          <p class="from">文本来自同一病例 —— 图与文互证</p>
+        </div>
+        <div class="cf-row no">
+          <div class="cf-head"><span class="tag tag-no">反驳</span><b>空肠上端多发憩室合并出血</b></div>
+          <p class="quote"> "解柏油样便 $1$ 周、$10$ 余次，血红蛋白 $78\,\mathrm{g/L}$，粪隐血 (+++). " </p>
+          <p class="from">文本来自诊断相近的另一病例 —— 说得出道理，但图不支持</p>
+        </div>
+        <div class="cf-row neutral">
+          <div class="cf-head"><span class="tag tag-neutral">信息不足</span><b>右膝前十字韧带完全断裂</b></div>
+          <p class="quote"> "扭伤致右膝疼痛、肿胀伴活动受限 $16$ 天，MRI 示前交叉韧带断裂. " </p>
+          <p class="from">文本来自另一系统的病例 —— 与这张图无关</p>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <p>$252$ 条 = $84$ 例 × $3$ 种文本. 问的是同一件事: <strong>这张图能否支持这段话给出的诊断</strong>. </p>
+    </div>
+
+    <div class="deck-footer">
+      <span class="slide-number" data-current="5" data-total="9"></span>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PAGE 6 — 评测指标
+  ============================================================ -->
+  <section class="slide" data-title="评测指标">
+    <p class="kicker">指标 / Metrics</p>
+    <h2 class="h2">两道分怎么算</h2>
+    <div class="grid g2 mt-s">
+      <div>
+        <h4>不定项选择题</h4>
+        <div class="eq-block">
+          $$\text{score}_i=\operatorname{clip}\!\left(\frac{\mathrm{TP}_i-\mathrm{FP}_i}{|G_i|},\,0,\,1\right)$$
+        </div>
+        <p class="small">$\mathrm{TP}$ 选中的正确项数，$\mathrm{FP}$ 选中的错误项数，$|G|$ 正确答案数. <br>全选得 $0$ 分; 单选题退化为 $0/1$ 准确率. </p>
+        <h4 class="mt-m">图像必要性</h4>
+        <p class="eq-line">Δacc = acc(img+clean_text) − acc(clean_text)</p>
+        <p class="small">逐题配对求差，$1000$ 次 bootstrap 给 $95\%$ 置信区间. </p>
+      </div>
+
+      <div>
+        <h4>三个变体: 同题、同提示词，只换证据</h4>
+        <table class="variant-table mt-s">
+          <thead>
+            <tr><th>变体</th><th>输入</th><th>用途</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="mono">img+clean_text</span></td><td>图 + 去诊断化题干</td><td>主评测</td></tr>
+            <tr><td><span class="mono">clean_text</span></td><td>只有去诊断化题干 (遮图) </td><td>主对照</td></tr>
+            <tr><td><span class="mono">raw_text</span></td><td>原始病历文本 (含影像结论) </td><td>严格对照</td></tr>
+          </tbody>
+        </table>
+        <p class="small dim mt-s"><span class="mono">clean_text</span> 指 "去掉影像结论" 的题干: <br>删掉病历中的影像结论，只留症状、查体与化验.</p>
+        <h4 class="mt-m">图文冲突题</h4>
+        <p class="small mb-0">三分类准确率，附支持 / 反驳 / 信息不足的每类 $\mathrm{P}$、$\mathrm{R}$、$\mathrm{F}_1$. </p>
+      </div>
+    </div>
+
+    <div class="deck-footer">
+      <span class="slide-number" data-current="6" data-total="9"></span>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PAGE 7 — 评测结果
+  ============================================================ -->
+  <section class="slide" data-title="评测结果">
+    <p class="kicker">结果 / Results</p>
+    <h2 class="h2">三个开源 VLM 的 Δacc</h2>
+
+    <table class="res-table mt-m">
+      <thead>
+        <tr>
+          <th>模型</th>
+          <th class="num"><span class="mono">clean_text</span></th>
+          <th class="num"><span class="mono">img+clean_text</span></th>
+          <th class="num">Δacc [$95\%$ CI]</th>
+          <th class="num"><span class="mono">raw_text</span></th>
+          <th class="num">冲突 acc</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="model">Qwen3-VL-8B-Instruct</td>
+          <td class="num">$0.361$</td>
+          <td class="num">$0.425$</td>
+          <td class="num delta">
+            <span class="dv">$+0.063$</span>
+            <span class="dci">$[+0.008, +0.129]$</span>
+            <span class="dbar"><i style="--w:21"></i></span>
+          </td>
+          <td class="num">$0.659$</td>
+          <td class="num">$0.563$</td>
+        </tr>
+        <tr>
+          <td class="model">InternVL3.5-8B</td>
+          <td class="num">$0.272$</td>
+          <td class="num">$0.284$</td>
+          <td class="num delta">
+            <span class="dv">$+0.012$</span>
+            <span class="dci">$[−0.058, +0.075]$</span>
+            <span class="dbar"><i style="--w:4"></i></span>
+          </td>
+          <td class="num">$0.591$</td>
+          <td class="num">$0.516$</td>
+        </tr>
+        <tr>
+          <td class="model">GLM-4.1V-9B-Thinking</td>
+          <td class="num">$0.327$</td>
+          <td class="num">$0.361$</td>
+          <td class="num delta">
+            <span class="dv">$+0.034$</span>
+            <span class="dci">$[−0.042, +0.103]$</span>
+            <span class="dbar"><i style="--w:11"></i></span>
+          </td>
+          <td class="num">$0.595$</td>
+          <td class="num">$0.516$</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="legend">分数为 $84$ 题平均分 ($0$–$1$); <br>Δacc 为逐题 <span class="mono">img+clean_text</span> − <span class="mono">clean_text</span> 的均值，条长满格 $0.30$.</p>
+    <div class="bottom-bar">
+      <p><strong>图只值 $0.01$–$0.06$ 分</strong>: $68$–$74$ 题上给不给图答案一样; 只有 Qwen 的 CI 不含 $0$，符号检验 $p > 0.05$. </p>
+      <p class="mt-s"><strong>原文里那句 "CT 提示……" 值 $0.27$–$0.32$ 分</strong> (raw_text − clean_text). </p>
+    </div>
+
+    <div class="deck-footer">
+      <span class="slide-number" data-current="7" data-total="9"></span>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PAGE 8 — 小结与下一步
+  ============================================================ -->
+  <section class="slide" data-title="小结">
+    <p class="kicker">小结 / Summary</p>
+    <h2 class="h2">小结与下一步</h2>
+    <div class="grid g2 mt-s">
+      <div>
+        <h4>已经做完的</h4>
+        <ul class="plain">
+          <li>$84$ 道不定项选择题 + $252$ 条图文冲突题，图与文一一对应</li>
+          <li>同一道题、同一套提示词、只换证据的三个变体</li>
+          <li>Δacc + 配对置信区间的评测协议，数据可校验、脚本可复现</li>
+          <li>三个模型逐题输出已归档</li>
+        </ul>
+      </div>
+      <div>
+        <h4>接下来</h4>
+        <ul class="plain">
+          <li>稳健性: 提示改写、多次采样</li>
+          <li>与 B 组对接: 微调 / Harness 的增益按同一协议衡量</li>
+          <li>补充新的题目</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="deck-footer">
+      <span class="slide-number" data-current="8" data-total="9"></span>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PAGE 9 — 附录: 完整结果表
+  ============================================================ -->
+  <section class="slide" data-title="附录: 完整结果">
+    <p class="kicker">附录 / Appendix</p>
+    <h2 class="h2">完整结果表</h2>
+    <table class="res-table mt-s">
+      <thead>
+        <tr>
+          <th>模型</th>
+          <th class="num"><span class="mono">clean_text</span></th>
+          <th class="num"><span class="mono">img+clean_text</span></th>
+          <th class="num"><span class="mono">raw_text</span></th>
+          <th class="num">Δacc</th>
+          <th class="num">$95\%$ CI</th>
+          <th class="num">主诊断命中 (有图 / 遮图) </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="model">Qwen3-VL-8B-Instruct</td>
+          <td class="num">$0.361$</td><td class="num">$0.425$</td><td class="num">$0.659$</td>
+          <td class="num">$+0.063$</td><td class="num">$[+0.008, +0.129]$</td>
+          <td class="num">$0.524 / 0.405$</td>
+        </tr>
+        <tr>
+          <td class="model">InternVL3.5-8B</td>
+          <td class="num">$0.272$</td><td class="num">$0.284$</td><td class="num">$0.591$</td>
+          <td class="num">$+0.012$</td><td class="num">$[−0.058, +0.075]$</td>
+          <td class="num">$0.417 / 0.321$</td>
+        </tr>
+        <tr>
+          <td class="model">GLM-4.1V-9B-Thinking</td>
+          <td class="num">$0.327$</td><td class="num">$0.361$</td><td class="num">$0.595$</td>
+          <td class="num">$+0.034$</td><td class="num">$[−0.042, +0.103]$</td>
+          <td class="num">$0.452 / 0.381$</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h4 class="mt-m">图文冲突: acc 与每类 $\mathrm{F}_1$ ($252$ 条 $= 84 \times 3$) </h4>
+    <table class="res-table res-table--num4">
+      <thead>
+        <tr>
+          <th>模型</th>
+          <th class="num">acc</th>
+          <th class="num">支持</th>
+          <th class="num">反驳</th>
+          <th class="num">信息不足</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="model">Qwen3-VL-8B-Instruct</td>
+          <td class="num">$0.563$</td>
+          <td class="num">$0.741$</td><td class="num">$0.046$</td><td class="num">$0.627$</td>
+        </tr>
+        <tr>
+          <td class="model">InternVL3.5-8B</td>
+          <td class="num">$0.516$</td>
+          <td class="num">$0.654$</td><td class="num">$0.046$</td><td class="num">$0.591$</td>
+        </tr>
+        <tr>
+          <td class="model">GLM-4.1V-9B-Thinking</td>
+          <td class="num">$0.516$</td>
+          <td class="num">$0.635$</td><td class="num">$0.047$</td><td class="num">$0.597$</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="deck-footer">
+      <span class="slide-number" data-current="9" data-total="9"></span>
+    </div>
+  </section>
+
+</div>
+
+<div style="position:fixed;bottom:12px;right:14px;text-align:right;font-size:11px;color:#484f5855;z-index:100;pointer-events:none">
+  S 演讲者视图 · T 切换主题 · ← → 翻页 · F 全屏
+</div>
+
+<script>
+// Build animation for pages with .build-step elements
+(function() {
+  var currentStep = 0;
+  var activeSlide = null;
+
+  function resetBuild(slide) {
+    activeSlide = slide;
+    currentStep = 0;
+    var steps = slide.querySelectorAll('.build-step');
+    steps.forEach(function(s) { s.classList.remove('revealed'); });
+  }
+
+  function hasBuild(slide) {
+    return slide && slide.querySelectorAll('.build-step').length > 0;
+  }
+
+  document.addEventListener('keydown', function(e) {
+    var slide = document.querySelector('.slide.is-active');
+    if (!hasBuild(slide)) {
+      resetBuild(null);
+      return;
+    }
+
+    if (activeSlide !== slide) { resetBuild(slide); }
+
+    if (e.key === 'ArrowRight' || e.key === ' ') {
+      var steps = slide.querySelectorAll('.build-step');
+      if (currentStep < steps.length) {
+        steps[currentStep].classList.add('revealed');
+        currentStep++;
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    } else if (e.key === 'ArrowLeft') {
+      if (currentStep > 0) {
+        currentStep--;
+        var steps = slide.querySelectorAll('.build-step');
+        steps[currentStep].classList.remove('revealed');
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+
+  new MutationObserver(function() {
+    var s = document.querySelector('.slide.is-active');
+    if (!hasBuild(s)) { resetBuild(null); }
+    else if (activeSlide !== s) { resetBuild(s); }
+  }).observe(document.querySelector('.deck'), {
+    attributes: true, subtree: true, attributeFilter: ['class']
+  });
+})();
+</script>
+<script src="assets/runtime.js"></script>
+</body>
+</html>
