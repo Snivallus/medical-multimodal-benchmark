@@ -78,7 +78,11 @@ python src/cfff_eval/pool_repeats.py --root data/eval_results/local_vlm
 端口、GPU、TP 大小和运行参数。`git_commit` 为代码迁移提交
 `b671e9285db4ced6982ad1ecffacbccd2d73ddda`；最终清单的 `git_dirty` 为 `true`
 （生成结果时结果和文档尚未提交，这是如实记录；早期 Qwen/InternVL 条目当时为
-`false`）。`git_dirty` 没有为了变为 `false` 而伪造或移动结果。
+`false`）。`git_dirty` 没有为了变为 `false` 而伪造或移动结果。清单顶层的
+`timestamp`、`git_dirty`、`max_tokens`、`max_image_pixels` 等共享字段来自最后一次
+写入清单的调用，不代表所有模型的实际参数；每个模型的真实设置以 `models.<模型名>`
+中的条目为准（例如 Qwen/InternVL 的 `max_image_pixels` 为 `null`，GLM 为
+`2500000`）。
 
 ### GLM 图像上限
 
@@ -86,8 +90,9 @@ vLLM 0.11 的 GLM-4.1V 视觉路径在图片超过约 3800 个视觉 token 时�
 （仓库历史提交 `5c014bb` 记录了 `2250x1638` 必现、`2000x1456` 正常）。按仓库
 既有约定，GLM 使用 `--max-image-pixels 2500000`（约 3189 视觉 token/图）；
 Qwen 与 InternVL 没有这个上限。Qwen/InternVL 的原生预处理和 GLM 的缩放处理不同，
-因此三者之间的分数比较要保留这个 caveat。GLM 前 204 行在加上限前完成，但这些行
-涉及的所有图片都小于 2.5MP，上限不会改变它们的输入。这不是为了省显存而改图像。
+因此三者之间的分数比较要保留这个 caveat。GLM 前 204 行在加上限前完成；其中所有
+`photo` 行涉及的图片都小于 2.5MP（最大约 1.87MP），其余 6 行是 `text_b` / `text_a`，
+不发送图片，因此上限不会改变这 204 行的输入。这不是为了省显存而改图像。
 
 ### 截断与补跑
 

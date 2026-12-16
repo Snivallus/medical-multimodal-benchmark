@@ -12,7 +12,8 @@ v4 benchmark 调用 `src/cfff_eval/evaluate.py` 完成：
 
 ## 环境与依赖
 
-本目录的 [`requirements.txt`](requirements.txt) 记录已验证的版本（Python 3.12）：
+本目录的 [`requirements.txt`](requirements.txt) 记录本次验证的依赖（Python 3.12；
+前四项固定精确版本，`requests`/`Pillow` 给出最低版本，本次实测为 2.34.2 和 13.0.0）：
 
 ```text
 vllm==0.11.2
@@ -144,6 +145,8 @@ data/eval_results/local_vlm/summary.md  # pool_repeats.py 生成
 `run_manifest.json` 记录每个模型的路径、revision、端口、GPU、TP 大小、
 max_tokens、workers、vLLM/torch/transformers 版本，以及仓库 git commit 和
 `git_dirty`。分多次调用脚本时，新清单会保留先前已记录的其他模型条目，不会覆盖。
+清单顶层的共享字段描述最后一次写入清单的调用，模型各自的实际参数以
+`models.<模型名>` 为准。
 `_logs/` 和 `_smoke/` 由 `.gitignore` 忽略；正式结果只保留 `r1/`。
 
 ## 验证与限制

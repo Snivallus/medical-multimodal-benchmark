@@ -13,9 +13,10 @@ logs/
 venv/
 .venv/
 # Local GPU evaluation runtime lives on the mechanical disk and is symlinked
-# into the checkout (venv + models), so neither link belongs in git.
-.venv
-models
+# into the checkout (venv + models), so neither link belongs in git. Anchor
+# these two so nested directories with the same names are not ignored.
+/.venv
+/models
 __pycache__/
 *.py[cod]
 *.egg-info/
