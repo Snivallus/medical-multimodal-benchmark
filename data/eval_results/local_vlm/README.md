@@ -76,7 +76,8 @@ python src/cfff_eval/pool_repeats.py --root data/eval_results/local_vlm
 
 `run_manifest.json` 在多次调用间合并，三个模型都保留了路径、固定 revision、
 端口、GPU、TP 大小和运行参数。`git_commit` 为代码迁移提交
-`b671e9285db4ced6982ad1ecffacbccd2d73ddda`；最终清单的 `git_dirty` 为 `true`
+`ff8bfa8831443fa4ac378da3b5aaba40ec0915a7`（首次推送后曾重写提交作者信息以修正
+GitHub 归属；代码树与结果内容未变）；最终清单的 `git_dirty` 为 `true`
 （生成结果时结果和文档尚未提交，这是如实记录；早期 Qwen/InternVL 条目当时为
 `false`）。`git_dirty` 没有为了变为 `false` 而伪造或移动结果。清单顶层的
 `timestamp`、`git_dirty`、`max_tokens`、`max_image_pixels` 等共享字段来自最后一次
