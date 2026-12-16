@@ -1,131 +1,95 @@
-# iiyi Case Spider
+# 爱爱医病例爬虫
 
-This folder contains the spider scripts used to crawl medical case data from [iiyi.com](https://bingli.iiyi.com/).
+本目录保存从 [iiyi.com](https://bingli.iiyi.com/) 抓取医学病例的源码. 所有请求都用
+普通 HTTP 库完成, 不需要浏览器或 WebDriver.
 
-Everything runs on plain HTTP requests; no browser and no WebDriver are required.
+## 目录结构
 
----
-
-## Folder Structure
-
-```bash
+```text
 spider/
-├── README.md            # This file
+├── README.md            # 本文件
 ├── .gitignore
-├── crawl_case_list.py   # Collect case titles and URLs from the index pages
-├── merge_cases.py       # Merge the collected lists into one
-└── crawl_cases.py       # Crawl full case content and download images
+├── crawl_case_list.py   # 从列表页收集病例标题和 URL
+├── merge_cases.py       # 合并三份列表
+└── crawl_cases.py       # 抓取病例正文并下载图片
 ```
 
-All generated files, including `merged_cases.json`, are ignored by `.gitignore`:
-the repository ships the final 100 crawl records under `data/crawl/`, not the full
-source list.
+`merged_cases.json` 等生成文件都被 `.gitignore` 忽略. 仓库只交付
+`data/crawl/` 下的 $100$ 条最终记录, 不保存完整候选列表.
 
----
+## 两种页面模板
 
-## Two Page Templates
+站点通过两种模板发布同一病例:
 
-The site publishes every case through two templates, and both are supported:
+- 桌面版: `https://bingli.iiyi.com/show/{case_id}-1.html`, 使用 `.case_details`,
+  `.case_summary`, `.case_study` 等选择器;
+- 移动版: `https://m.iiyi.com/bl/d-{case_id}.html`, 使用 `.article-details`,
+  `.abstract`, `.case-container` 等旧选择器.
 
-| Template | URL | Anchors |
-| -------- | --- | ------- |
-| desktop | `https://bingli.iiyi.com/show/{case_id}-1.html` | `.case_details`, `.case_summary`, `.case_study` |
-| mobile | `https://m.iiyi.com/bl/d-{case_id}.html` | `.article-details`, `.abstract`, `.case-container` |
+桌面版通常提供最完整的图库: `.case_focus_map` 还会补充正文内嵌图. 因此优先使用
+桌面版, 移动版作为回退. `crawl_cases.py --site auto` 会跟随输入 URL 的模板,
+当前模板解析失败时自动切换到另一模板.
 
-The desktop template is preferred: it carries the whole image gallery
-(`.case_focus_map`) on top of the inline images, so it yields strictly more
-images for the same case. The mobile template is the fallback, and it is the
-only one that still uses the legacy anchors the old pipeline was written for.
+## 抓取流程
 
-`crawl_cases.py --site auto` follows the template of the input URL and switches
-to the other one whenever a page cannot be parsed, so the crawl survives a
-redesign of either side.
+### 第一步: 收集病例列表
 
----
+运行 `crawl_case_list.py`, 从三个入口收集标题和 URL:
 
-## Data Crawling Pipeline
+- 推荐案例: `https://bingli.iiyi.com/` → `recommended_cases.json`;
+- 精选案例: `https://bingli.iiyi.com/cull/` → `selected_cases.json`;
+- 最新案例: `https://bingli.iiyi.com/news/` → `newest_cases.json`.
 
-The sub-workflow consists of three steps.
+索引页把 `p=<page>` 提交到当前 URL, 返回下一批病例的 JSON. 脚本直接使用该接口.
+只有推荐案例入口支持分页, 另外两个入口各收集第一页. 每份列表只保存标题和 URL.
 
-### 1. Collect case lists
+### 第二步: 合并列表
 
-Run `crawl_case_list.py` to collect case titles and URLs from the three feeds:
+运行 `merge_cases.py`, 把三份列表合并为 `merged_cases.json`, 并按 URL 去重.
 
-- [推荐案例](https://bingli.iiyi.com/) → `recommended_cases.json`
-- [精选案例](https://bingli.iiyi.com/cull/) → `selected_cases.json`
-- [最新案例](https://bingli.iiyi.com/news/) → `newest_cases.json`
+### 第三步: 抓取正文和图片
 
-The index pages load more cases by posting `p=<page>` to the same URL and
-answering with a JSON payload that holds the next block of cases; the script
-uses that endpoint directly. Only the 推荐案例 feed actually supports paged
-loading, so the other two feeds contribute their first page.
+运行 `crawl_cases.py`, 输入 `merged_cases.json`, 输出成功病例、失败病例和原始图片:
 
-Each file contains only case titles and URLs.
-
-### 2. Merge case lists
-
-Run `merge_cases.py` to merge the three case lists into `merged_cases.json`.
-Cases are de-duplicated by URL, which also removes the overlap between feeds.
-This file is the input for the next step.
-
-### 3. Crawl full case content
-
-Run `crawl_cases.py` with `merged_cases.json` as input to crawl full case content and download images.
-
-```bash
-Spider/
-├── succeeded_cases.json    # Cases that have been successfully crawled
-├── failed_cases.json       # Cases that failed to be crawled
-├── raw_images/             # Images downloaded from the website
+```text
+spider/
+├── succeeded_cases.json    # 成功抓取的病例
+├── failed_cases.json       # 抓取失败的病例
+├── raw_images/             # 网站图片
 │   ├── case_0000/
-|   |   ├── img_00.jpg
-|   |   ├── img_01.jpg
-|   |   └── ...
+│   │   ├── img_00.jpg
+│   │   ├── img_01.jpg
+│   │   └── ...
 │   ├── case_0001/
-|   |   ├── img_00.jpg
-|   |   ├── img_01.jpg
-|   |   └── ...
+│   │   └── ...
 │   └── ...
 └── ...
 ```
 
-The step takes a few hours to complete, mostly because the crawler throttles
-itself to avoid being banned.
-
-Useful options:
+完整抓取需要数小时, 主要耗时来自主动降频, 以避免被站点封禁. 常用选项:
 
 ```bash
-python crawl_cases.py --limit 20          # smoke test on the first 20 cases
-python crawl_cases.py --site mobile       # force the legacy mobile template
-python crawl_cases.py --link-field alternate_url  # crawl the mobile URLs instead
-python crawl_cases.py --no-resume         # ignore the checkpoint and start over
+python crawl_cases.py --limit 20          # 前 20 个病例的冒烟测试
+python crawl_cases.py --site mobile       # 强制使用移动版模板
+python crawl_cases.py --link-field alternate_url  # 改抓移动版 URL
+python crawl_cases.py --no-resume         # 忽略检查点, 从头开始
 ```
 
-A crawl can be interrupted at any time. Every finished case is appended to the
-`temp.jsonl` checkpoint as one JSON line, so a killed run never loses more than
-the case being processed. The checkpoint is removed once `succeeded_cases.json`
-has been written; the next run then resumes from that output file, so re-running
-the same command tops the crawl up instead of starting over. Pass `--no-resume`
-to crawl everything again from scratch.
+爬取可以随时中断. 每个完成的病例会追加到 `temp.jsonl` 检查点; 终止后最多只丢失
+正在处理的病例. `succeeded_cases.json` 写完后会删除检查点, 下次运行从该输出继续,
+重复执行同一命令只会补齐缺项. 使用 `--no-resume` 可重新抓取全部.
 
----
+## 注意事项
 
-## Notes
-
-- Images are de-duplicated per case: the gallery repeats every picture as a
-  large preview plus thumbnails, and its `_w150` previews collapse onto the
-  full-size file, which is the one downloaded when it is still online.
-- Site chrome (share icons, doctor avatars, QR codes, banners) is filtered out;
-  only images served from `.../bingli/...` are kept as case media.
-- Image files smaller than 5 KB are dropped as icons, and a case folder without
-  any surviving image is removed, so "has images" always means "has files".
-- `case_rewrite.py` and `case_filter.py` read the fields produced here
-  (`标题`, `关键词`, `简要描述`, `摘要`, `内容`, `images`), so the schema is kept
-  unchanged.
-- A request burst makes the site answer with a small verification page instead
-  of a case. The crawler retries once after a pause and then falls back to the
-  other template; after a wall it also pauses 30-60 s so the rest of the run
-  does not keep hitting it. A case that stays blocked is written to
-  `failed_cases.json` and is retried by the next run.
-- A few cases are login-gated on the desktop template but readable on the
-  mobile one, which is one more reason the fallback exists.
+- 图库会重复提供同一图片的大图和缩略图; `_w150`、`_w300`、`_w600` 缩略图会折叠到
+  原图, 并优先下载原图.
+- 顶栏、头像、二维码和横幅等站点装饰会被过滤, 只保留 `.../bingli/...` 下的病例
+  图片.
+- 小于 `$5$ KB` 的图片按图标丢弃; 病例目录没有可用图片时会被删除, 因此
+  "有图片"等价于"有文件".
+- `case_rewrite.py` 和 `case_filter.py` 读取这里的 `标题`、`关键词`、`简要描述`、
+  `摘要`、`内容`、`images` 字段, 字段结构保持不变.
+- 短时间内大量请求会触发图片验证页. 爬虫会暂停后重试, 并切换到另一模板; 遇到
+  验证页后还会冷却 $30$ 至 $60$ 秒. 持续被拦截的病例写入 `failed_cases.json`,
+  下次运行会重试.
+- 少数病例在桌面版需要登录, 但移动版可读, 这也是保留回退模板的原因.
