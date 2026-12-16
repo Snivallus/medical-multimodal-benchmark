@@ -12,6 +12,10 @@ logs/
 *.log
 venv/
 .venv/
+# Local GPU evaluation runtime lives on the mechanical disk and is symlinked
+# into the checkout (venv + models), so neither link belongs in git.
+.venv
+models
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -41,3 +45,8 @@ data/eval_results/cfff/**/_logs/
 # report_eval.py's per-run summary is intermediate; pool_repeats.py owns the
 # tracked data/eval_results/cfff/summary.md.
 data/eval_results/cfff/r*/summary.md
+
+# Local GPU evaluation intermediates. Formal r1 results are tracked; smoke
+# runs and per-run server/evaluate logs stay on disk but never enter git.
+data/eval_results/local_vlm/_*/
+data/eval_results/local_vlm/**/_logs/

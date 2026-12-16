@@ -66,4 +66,6 @@ python -m unittest discover -s src/cfff_eval -p "test*.py"
 - 9 道 `pilot_quality_limited` 题不用于图像必要性的强结论。
 - 冲突题 9 组（27 条）隔离，默认不计入准确率。
 - 结果行中的 `dataset_version` 仍是历史标签 `v2`，本次目录整理没有改动逐题结果。
-- 本地 GPU VLM 的脚本在 [`../local_vlm_eval/`](../local_vlm_eval/)，尚未迁移路径。
+- 本地 GPU VLM 的脚本已迁移到当前仓库结构并复用本目录的 `evaluate.py`，用法、依赖和
+  模型准备见 [`../local_vlm_eval/README.md`](../local_vlm_eval/README.md)。本地结果
+  与 CFFF 结果是不同模型，不要混合计算或直接横向比较。

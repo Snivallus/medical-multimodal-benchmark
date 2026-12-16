@@ -1,0 +1,17 @@
+# Runtime for the local GPU VLM baseline (src/local_vlm_eval/run_vlm_eval.py).
+#
+# Tested with Python 3.12, a clean virtual environment, CUDA 12.8 PyTorch
+# wheels and two NVIDIA RTX 3090 (24GB) cards per model. Install into a fresh
+# venv; do not inherit the system torch/flash-attn, because flash-attn compiled
+# for a different torch ABI is imported unconditionally by vLLM's vision path.
+vllm==0.11.2
+torch==2.9.0
+torchvision==0.24.0
+transformers==4.57.6
+
+# requirements.txt of the shared evaluation code.
+requests>=2.31
+Pillow>=9.0
+
+# Optional: only needed to download the model weights, not to evaluate them.
+# huggingface_hub[cli]>=0.34

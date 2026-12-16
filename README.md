@@ -11,13 +11,13 @@ CFFF 平台模型和本地 GPU 小型 VLM 进行评测。当前冻结版本为 v
 │   ├── common/                 # 根 .env 读取、CFFF 配置与 HTTP 客户端
 │   ├── crawl/                  # 爱爱医爬取与数据构建流程（过滤/改写使用 CFFF）
 │   ├── cfff_eval/              # benchmark 校验、CFFF 评测、修补与汇总
-│   └── local_vlm_eval/         # 原本地 vLLM 批跑脚本（原样保留，待修改）
+│   └── local_vlm_eval/         # 本地 GPU 小型 VLM 的 vLLM 批跑与评测
 ├── data/
 │   ├── crawl/                  # 100 例爬取/处理结果 + 全部 186 张原图
 │   ├── benchmark/              # v4：100 题、300 条冲突候选、172 张图、MANIFEST
 │   └── eval_results/
 │       ├── cfff/r1/            # CFFF 1 次重复逐题结果
-│       └── local_vlm/          # 本地 GPU 结果占位
+│       └── local_vlm/          # 本地 GPU 小型 VLM 结果与汇总
 ├── reports/                    # 最终报告占位
 ├── presentation/
 │   ├── midterm/                # 已完成的课堂展示
