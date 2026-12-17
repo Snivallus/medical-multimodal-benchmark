@@ -1,0 +1,13 @@
+{
+  "decision_date": "2026-12-17",
+  "target_cases": 256,
+  "active_routes": [
+    "priority"
+  ],
+  "withdrawn_routes": [
+    "recheck",
+    "hold"
+  ],
+  "triage_sha256": "cb0d12254efb3c4ebfa09bc868c24f171d74172b622e043b46ddd3b4f49dfd67",
+  "reason": "Owner limits first set to 256 distinct cases and reserves remaining priority sources for set two"
+}

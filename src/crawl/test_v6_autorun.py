@@ -68,6 +68,12 @@ class AutorunTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomplete"):
             runner.receipt_valid("g1_review")
 
+    def test_empty_queue_does_not_prove_target_reached(self):
+        self.write_receipt()
+        self.progress.return_value = {"pending": 0, "candidate": 255, "target_cases": 256}
+        with self.assertRaisesRegex(ValueError, "target not reached"):
+            runner.receipt_valid("g1_review")
+
     def test_changed_evidence_blocks_gate(self):
         self.write_receipt()
         self.evidence.write_text("Changed", encoding="utf8")

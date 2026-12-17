@@ -14,6 +14,7 @@ import time
 from .spider.v6_text import retrieve, Pause, source_session
 from .v6_inventory import ROOT, OUT, require
 from .v6_progress import progress
+from .v6_scope import write_ledger, allocation
 
 WORK = OUT.parent
 RUN = WORK / "batch"
@@ -28,7 +29,8 @@ def log(event, **fields):
 
 def audit():
     stats = progress(WORK)
-    done = set()
+    done = {r["case_idx"] for r in map(json.loads, (OUT/"cases.jsonl").read_bytes().splitlines())
+            if r["state"] == "excluded"}
     for file in (WORK / "reviews").glob("*.json"):
         x = json.loads(file.read_bytes())
         i = x["case_idx"]
@@ -45,6 +47,7 @@ def audit():
         item = x["item"]
         require(bool(item.get("clinical_findings")) == (item["type"] == "diagnosis"),
                 f"Clinical findings mismatch {i}")
+    write_ledger(WORK, done, stats.get("candidate", 0))
     log("audit", **stats)
     return done, stats
 
@@ -52,11 +55,13 @@ def audit():
 def queue(done):
     rows = list(map(json.loads, (WORK / "screen/triage.jsonl").read_bytes().splitlines()))
     sources = {r["case_idx"]: r for r in map(json.loads, (OUT/"cases.jsonl").read_bytes().splitlines())}
+    selection = allocation(WORK, done, progress(WORK).get("candidate", 0))
+    allowed = set(selection["pending"]) if selection is not None else None
     pending = []
     for route in ("priority", "recheck", "hold"):
         for r in rows:
             i = r["case_idx"]
-            if r["route"] == route and i not in done:
+            if r["route"] == route and i not in done and (allowed is None or i in allowed):
                 require(sources[i]["url"] == r["url"] and sources[i]["state"] != "excluded",
                         "Source mismatch")
                 pending.append((i, route))

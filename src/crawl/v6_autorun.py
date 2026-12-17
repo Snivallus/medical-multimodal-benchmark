@@ -22,7 +22,10 @@ STAGES = ("g1_review", "g1", "g2", "final")
 BASE = """先完整读取 handoff/v6/implementation/decisions.md、plan.md、
 handoff/v6/execution_plan.md 及 handoff/v6/audits/README.md。
 用户已授权自主完成 G1、G2、最终复核和必要的返修，最新会谈决议优先。
-全部来源都要处置，约200题是期望值。优先可靠诊断题，困难时才降为征象题。
+第一套按最新决议从优先候选补足256个不同源病例后停止新增。每例最多一题。
+其他待查和暂缓病例不再阅图、构题或盲审，记not_reviewed_budget，第二套也不使用。
+达到目标后剩余优先候选记reserved_for_second_set，尚未通过医学和素材资格审核。
+全部来源保留处置台账，不把因时间放弃说成医学排除。优先可靠诊断题，困难时才降为征象题。
 保持医学证据、独立盲审、隐私、来源及不定项措辞要求。
 可以并行调用独立子 Agent，盲审用 fork_turns=none，仅提供最终安全题面和成品图。
 每条至少一次独立盲审，分歧或改题才追加。不虚构专家复核、盲审、测试或验收。
@@ -96,6 +99,7 @@ def safe_file(relative):
 def g1_basis():
     files = [p for p in (WORK/"reviews").glob("*.json")]
     files.extend(p for p in (WORK/"candidate").rglob("*") if p.is_file())
+    files.extend(WORK/name for name in ("scope.json", "scope_ledger.jsonl") if (WORK/name).exists())
     return {p.relative_to(ROOT).as_posix(): digest(p) for p in files}
 
 
@@ -108,7 +112,10 @@ def receipt_valid(stage):
     require(data["stage"] == stage and data["status"] == "passed" and
             data["actor"] == "autonomous_agent" and data["unresolved"] == [], "Invalid gate receipt")
     if stage in ("g1_review", "g1"):
-        require(batch.progress(WORK)["pending"] == 0, "Source ledger incomplete")
+        stats = batch.progress(WORK)
+        require(stats["pending"] == 0, "Source ledger incomplete")
+        if "target_cases" in stats:
+            require(stats.get("candidate", 0) == stats["target_cases"], "First-set target not reached")
         require(data["basis"] == g1_basis(), "First-set material changed, reopen G1")
     elif stage in ("g2", "final"):
         require(receipt_valid("g1"), "G1 no longer valid")
@@ -136,17 +143,22 @@ def receipt_valid(stage):
 
 def stage_task(stage):
     jobs = {
-        "g1_review": """对第一套及全部来源处置做独立的第二遍复核，分批完成并保留每例完成标记与内容哈希。
+        "g1_review": """对第一套入选题及已经审查的来源处置做独立的第二遍复核，分批保留完成标记与内容哈希。
 复查来源身份与重复、全部原图裁剪和隐私、检查所见出处与清洗、遮图可答性、选项及金标。
 用新的独立子Agent复核现有证据和题面。涉及医学断言时查证可靠来源。不要只读原审核结论。
-先回看入选题，后复查排除理由和补充材料资格。修订后按Q4重新盲审。
-全部2395来源都有处置、复核和追溯后才能完成本阶段。不得产生第二套。""",
+先回看入选题，后复查已有医学排除理由。修订后按Q4重新盲审。
+如果删题，控制器会回到优先队列补足256例，再复核新增题。不得降低标准凑数。
+scope_ledger中的not_reviewed_budget与reserved_for_second_set仅核对行政归属，
+不做额外医学复核或盲审。全部2395来源台账闭合后才完成本阶段。不得产生第二套。""",
         "g1": """依据计划形成完整G1交付包。编写并运行第一套专用结构和覆盖校验器。
 在gates/g1_snapshot保留第一套快照和全部引用图的哈希。全量处置、去重映射、字段出处、
 去标识化审计、原始URL、选项分布、实际验证输出与限制都齐备，不能只校验manifest。
 先核对g1_review收据，如修订使它失效，撤销收据，完成受影响的复核及盲审后重新生成。
 不能覆盖v5正式目录，不能提前构建第二套。""",
         "g2": """G1已由控制器核验。按计划构建第二套，逐条独立盲审与组级一致性复核。
+素材限于锁定的第一套及剩余优先候选。剩余优先候选先实际阅图，核验质量、来源、
+隐私和泄漏，合格后再用。not_reviewed_budget的病例不得使用。
+新增素材审查记录放在gates/g2_materials，不改第一套处置台账以冒充原有审核。
 分批推进，记录素材覆盖及复用、可比性和非医学捷径检查，保留中间进度避免重复工作。
 发现第一套问题时撤销g1_review与g1收据，先修复第一套并重新完成G1，
 再更新受影响第二套记录。禁止保留失效的验收标记。
@@ -167,7 +179,8 @@ def stage_task(stage):
         "evidence": "按v6_autorun.receipt_valid要求的类别列出已被files覆盖的路径数组",
         "validation": [["src/项目校验脚本.py", "参数"]],
     }
-    return BASE + "\n" + jobs[stage] + "\n完整收据写入 .tmp/v6_build/gates/" + stage + +        ".json，字段契约为 " + json.dumps(contract, ensure_ascii=False)
+    return (BASE + "\n" + jobs[stage] + "\n完整收据写入 .tmp/v6_build/gates/" + stage
+            + ".json，字段契约为 " + json.dumps(contract, ensure_ascii=False))
 
 
 def invoke(cli, prompt, label, ids=None):
@@ -269,7 +282,7 @@ def main():
             if stats["pending"]:
                 todo, _ = batch.queue(done)
                 require(len(todo) == stats["pending"], "Unaccounted source")
-                ids = choose(todo)
+                ids = choose(todo, min(10, stats.get("cases_to_target", 10)))
                 if not ids:
                     batch.log("waiting_for_sources", pending=len(todo))
                     time.sleep(30)
@@ -279,6 +292,10 @@ def main():
 原文不可得且触发回退时仍须独立验证关键事实，不能用猜测或改写金标补齐。
 本批编号 """ + json.dumps(ids)
             else:
+                if stats.get("cases_to_target", 0) > 0:
+                    batch.log("paused", reason="priority_pool_exhausted_before_target",
+                              remaining=stats["cases_to_target"])
+                    return
                 stage = next_stage()
                 if stage == "done":
                     for name in STAGES:

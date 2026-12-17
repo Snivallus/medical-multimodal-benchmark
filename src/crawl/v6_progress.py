@@ -5,8 +5,10 @@ import json
 
 if __package__:
     from .v6_inventory import OUT, require
+    from .v6_scope import allocation
 else:
     from v6_inventory import OUT, require
+    from v6_scope import allocation
 
 
 def progress(work):
@@ -46,8 +48,17 @@ def progress(work):
         else:
             require(review["state"] == "excluded" and review["reason"], f"Missing exclusion {idx}")
         done[idx] = review["state"]
-    pending = [r for r in intake if r["case_idx"] not in done]
-    return dict(total=len(intake), **Counter(done.values()), pending=len(pending),
+    extra = {}
+    selection = allocation(work, done, Counter(done.values())["candidate"])
+    if selection is None:
+        pending = [r for r in intake if r["case_idx"] not in done]
+    else:
+        require(len(intake) == len(done)+len(selection["pending"])+sum(selection["counts"].values()),
+                "Scope ledger does not close")
+        pending = [by_id[i] for i in selection["pending"]]
+        extra = dict(selection["counts"], target_cases=selection["target"],
+                     cases_to_target=selection["remaining"])
+    return dict(total=len(intake), **Counter(done.values()), **extra, pending=len(pending),
                 pending_images=sum(len(r["images"]) for r in pending),
                 next_case=pending[0]["case_idx"] if pending else None)
 
