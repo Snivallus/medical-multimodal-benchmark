@@ -21,7 +21,15 @@ def main():
     handle = ctypes.c_void_p(handle)
     power = ctypes.create_string_buffer(12)
     with (RUN / "watch.lock").open("a+b") as lock:
-        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        # The retiring watcher can take up to one minute to release its lock.
+        for attempt in range(20):
+            try:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if attempt == 19:
+                    raise
+                time.sleep(5)
         try:
             while api.WaitForSingleObject(handle, 0) == 258:
                 ac = bool(api.GetSystemPowerStatus(power) and power.raw[0] == 1)

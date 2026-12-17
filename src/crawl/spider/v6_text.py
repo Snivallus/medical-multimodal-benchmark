@@ -142,30 +142,59 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ids", nargs="*", type=int, help="Upstream IDs after visual triage")
     parser.add_argument("--priority", action="store_true", help="Cache outstanding priority sources")
+    parser.add_argument("--watch", action="store_true", help="Wait for additional visually approved sources")
     args = parser.parse_args()
     rows = {r["case_idx"]: r for r in map(json.loads, (WORK / "intake/cases.jsonl").read_bytes().splitlines())}
     if bool(args.ids) == args.priority:
         parser.error("Supply screened IDs or --priority")
     queue = list(dict.fromkeys(args.ids))
-    if args.priority:
+    def planned():
         done = {json.loads(p.read_bytes())["case_idx"] for p in (WORK/"reviews").glob("*.json")}
-        queue = [r["case_idx"] for r in map(json.loads, (WORK/"screen/triage.jsonl").read_bytes().splitlines())
-                 if r["route"] == "priority" and r["case_idx"] not in done]
+        result = [r["case_idx"] for r in map(json.loads, (WORK/"screen/triage.jsonl").read_bytes().splitlines())
+                  if r["route"] == "priority" and r["case_idx"] not in done]
+        for path in sorted((WORK/"needs_source").glob("*.json")):
+            idx = json.loads(path.read_bytes())["case_idx"]
+            if idx not in done:
+                result.append(idx)
+        return list(dict.fromkeys(result))
+    if args.watch and not args.priority:
+        parser.error("--watch requires --priority")
+    if args.priority:
+        queue = planned()
     if any(i not in rows or rows[i]["state"] == "excluded" for i in queue):
         parser.error("Unknown or excluded case")
     pause = WORK / "batch/mobile.pause"
     with source_session() as session:
-        for idx in queue:
+        while True:
+            for idx in queue:
+                if pause.exists() or (WORK/"batch/STOP").exists():
+                    raise SystemExit("Source collection paused")
+                if idx not in rows or rows[idx]["state"] == "excluded":
+                    raise Pause("Unknown or excluded requested source")
+                unavailable = WORK/"source_unavailable"/f"{idx}.json"
+                if unavailable.exists():
+                    continue
+                # Watch mode only fetches missing originals, reducing log and disk churn.
+                if args.watch and (WORK/"raw"/f"case_{idx:04d}"/"case.json").exists():
+                    continue
+                try:
+                    status = retrieve(rows[idx], session, WORK / "raw")
+                except (Pause, requests.RequestException) as exc:
+                    if not isinstance(exc, Pause):
+                        exc = Pause(type(exc).__name__)
+                    pause.write_text(f"{idx} {exc}", encoding="utf8")
+                    raise SystemExit(f"Paused at case {idx}: {exc}") from exc
+                if status == "unavailable":
+                    unavailable.parent.mkdir(exist_ok=True)
+                    save(unavailable, json.dumps(dict(case_idx=idx, status=status,
+                         checked_at=datetime.now(timezone.utc).isoformat())).encode())
+                print(datetime.now(timezone.utc).isoformat(), idx, status, flush=True)
+            if not args.watch:
+                return
             if pause.exists() or (WORK/"batch/STOP").exists():
                 raise SystemExit("Source collection paused")
-            try:
-                status = retrieve(rows[idx], session, WORK / "raw")
-            except (Pause, requests.RequestException) as exc:
-                if not isinstance(exc, Pause):
-                    exc = Pause(type(exc).__name__)
-                pause.write_text(f"{idx} {exc}", encoding="utf8")
-                raise SystemExit(f"Paused at case {idx}: {exc}") from exc
-            print(datetime.now(timezone.utc).isoformat(), idx, status, flush=True)
+            time.sleep(30)
+            queue = planned()
 
 
 if __name__ == "__main__":
