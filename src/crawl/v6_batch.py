@@ -11,9 +11,7 @@ import subprocess
 import sys
 import time
 
-import requests
-
-from .spider.v6_text import retrieve, Pause
+from .spider.v6_text import retrieve, Pause, source_session
 from .v6_inventory import ROOT, OUT, require
 from .v6_progress import progress
 
@@ -66,10 +64,10 @@ def queue(done):
 
 
 def fetch(ids, sources):
-    pause_file = RUN / "crawl.pause"
-    if pause_file.exists():
+    pause_file = RUN / "mobile.pause"
+    if pause_file.exists() or (RUN / "crawl.pause").exists():
         return
-    with requests.Session() as session:
+    with source_session() as session:
         for i in ids:
             if STOP.exists():
                 return
@@ -120,6 +118,7 @@ def run_batch(cli, ids):
 不同题最多两路并行，每题一次，分歧或题面或图改变才追加独立复审。第二套禁止提前构建。
 无法独立盲审只存草稿，禁止虚构审核或据此排除。未缓存原文的可用病例写待抓取编号到本批总结。
 只在 .tmp/v6_build/ 下写入本批新增记录、草稿、去标识成品和简短审核记录，保留既有结果。
+先核对 audits/drafts_* 中同编号的未结草稿和已有盲审记录，有效记录续用，缺少盲审证据则重新独立盲审。
 不要提交或推送。每例完成及时落盘，发现 batch/STOP 时收尾。运行 src/crawl/v6_progress.py 验证。
 总结只写编号、计数、待办和阻塞，不含敏感信息。上游编号 """ + json.dumps(ids)
     stamp = str(time.time_ns())
@@ -169,7 +168,14 @@ def main():
             if not todo:
                 log("ready_for_G1_review")
                 return
-            ids = [i for i, _ in todo[:10]]
+            available = todo
+            if (RUN / "crawl.pause").exists() or (RUN / "mobile.pause").exists():
+                available = [(i, route) for i, route in todo
+                             if (WORK/"raw"/f"case_{i:04d}"/"case.json").exists()]
+                if not available:
+                    log("paused", reason="no_cached_cases")
+                    return
+            ids = [i for i, _ in available[:10]]
             future = pool.submit(fetch, [i for i, route in todo[:40] if route=="priority"], sources)
             code = run_batch(cli, ids)
             future.result()
