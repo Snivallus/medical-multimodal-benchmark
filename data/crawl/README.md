@@ -1,30 +1,5 @@
-# $100$ 例爱爱医爬取结果
+# v6 已审核来源节选
 
-本目录保存最终 benchmark 所用 $100$ 个病例的爬取/处理结果.
+`sources.jsonl` 为正式入选病例的去标识化审核节选，包含原始 URL、网页校验值、基础临床摘要、已清洗客观所见及证据摘要。`archive_kind=reviewed_deidentified_extract`，不是完整或逐字原网页。病例文本原始来源均为 `original`；客观所见的原文提取、报告 OCR 与 Agent 阅图补充分开记录在 `data/benchmark/audits/first_set.jsonl`。征象题不提供所见评测条件。
 
-## 内容
-
-- `cases.jsonl`: $100$ 条病例记录, 按 `case_idx` 升序. 字段沿用上游
-  `iiyi_dataset/results/case_with_images.json`, 包括 `case_idx`、`url`、`images`、
-  `标题`、`关键词`、`基本信息`、主诉、病史、查体、辅助检查、诊断依据、诊断结果、
-  治疗方案和治疗经过等.
-- `images/case_XXXX/`: 这 $100$ 例对应的全部原始图片, 共 $186$ 张、约 $28.7$ MB.
-  其中一些图片未被最终 benchmark 引用; 本目录保留完整的 $100$ 例爬取结果,
-  benchmark 的冻结题图另存于 [`../benchmark/images/`](../benchmark/images/).
-- `url_check.csv`: $100$ 个来源 URL 的 HTTP 状态与检查日期(见下).
-
-## 来源与处理
-
-- 从 `iiyi_dataset/results/case_with_images.json` 按 `benchmark/cases.jsonl` 的
-  `case_idx` 抽取, 不重新爬取.
-- 上游没有保存网页 HTML; 这里保留的是已经整理/改写后的病例记录.
-- 图片来自上游 `iiyi_dataset/results/images/`, 按病例目录整体复制.
-- 2026-12-16 对 $100$ 个来源 URL 做了在线核验. 首次并发请求触发站点限流,
-  出现 $47$ 个 HTTP `503`; 降频重试后 $100$ 个 URL 均返回 HTTP `200`.
-  逐项记录见 [`url_check.csv`](url_check.csv).
-
-## 与 benchmark 的关系
-
-- $100$ 个 `case_idx` 与 `data/benchmark/cases.jsonl` 一一对应.
-- `data/benchmark/` 是冻结题面和评测文件, 使用 $174$ 张被题目引用的图片;
-  本目录是上游爬取/处理结果的完整 $100$ 例副本.
+原始 HTML、未清洗报告/OCR、原图及全量上游数据仅在本地忽略目录。v5 的 100 例爬取材料不再作为 v6 入口，可由 `benchmark-v5` 取回。唯一题库和最终图片在 [data/benchmark](../benchmark/README.md)。来源 URL 可能关联原帖答案或身份信息，均不进入模型或盲审输入。G2 已自主验收；最终复核与返修记录见 [最终审计](../../handoff/v6/audits/final.md)，无正式评测分数。

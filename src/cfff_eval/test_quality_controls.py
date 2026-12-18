@@ -1,122 +1,65 @@
-"""Regression checks for quarantined labels and image-quality reporting."""
-
-import contextlib
+"""v6 public integration regressions; mocked/synthetic calls only."""
 import copy
-import hashlib
-import io
-import tempfile
+import json
+import subprocess
+import sys
 import unittest
-from argparse import Namespace
 from pathlib import Path
 from unittest.mock import patch
-
-import check_conflict_pairs
-import evaluate
-import report_eval
-
+from src.cfff_eval import test_v6_dataset as fixtures
+from src.cfff_eval import v6_dataset as ds
+from src.cfff_eval import v6_offline as offline
+from src.cfff_eval import v6_report as report
+from src.cfff_eval import v6_runtime as rt
 
 class QualityControlsTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.rows = evaluate.read_jsonl(evaluate.CONFLICTS)
-        cls.items = evaluate.read_jsonl(evaluate.ITEMS)
+    def setUp(self):
+        self.fixture=fixtures.DatasetTests('test_default_projection_and_gold_isolation')
+        self.fixture.setUp()
+        self.addCleanup(self.fixture.doCleanups)
+        self.f=self.fixture
+    def test_ineligible_sources_rejected_instead_of_hidden(self):
+        for state in ('quarantined','audit_only','not_reviewed_budget','reserved_for_second_set'):
+            self.f.sources[0]['state']=state
+            self.f.write_records()
+            with self.subTest(state=state),self.assertRaises(rt.IntegrityError):self.f.load()
+    def test_single_two_three_and_missing_label_groups_allowed(self):
+        # Structure derives from records. No fixed per-group or per-label count.
+        self.f.conflicts=[self.f.conflict('one',1,'支持')]
+        self.f.conflicts[0]['pair_id']=None
+        self.f.write_records();self.f.load()
+        self.f.conflicts=[self.f.conflict('one',1,'支持'),self.f.conflict('two',2,'反驳')]
+        self.f.write_records();self.f.load()
+        self.f.conflicts.append(self.f.conflict('three',3,'支持'))
+        self.f.write_records();self.f.load()
+    def test_saved_report_is_offline_and_identity_bound(self):
+        data=self.f.load()
+        spec=offline.make_spec(data,experiment_id='report-fixture',inference=self.f.conditions['inference'],
+                               git_commit='synthetic',git_dirty=True)
+        output=self.f.root/'runs'
+        result=offline.run(output,data,spec,management={'workers':1,'retries':1,'timeout_s':1},samples=10)
+        run=output/spec['experiment_id']/result['run_identity_sha256']
+        with patch('http.client.HTTPSConnection',side_effect=AssertionError('no network')):
+            analysis=report.analyze_saved(self.f.frozen,self.f.digest,run,samples=10)
+        self.assertTrue(analysis['complete'])
+        self.assertTrue(analysis['synthetic_only'])
+        self.assertFalse(analysis['formal_model_evaluation'])
+        self.assertEqual(analysis['model']['endpoint_id'],'offline-simulation')
+        results=run/'r1/results.json'; original=results.read_bytes()
+        changed=json.loads(original); changed['rows'].pop(next(iter(changed['rows'])))
+        rt.atomic_json(results,changed)
+        with self.assertRaises(rt.IntegrityError):report.analyze_saved(self.f.frozen,self.f.digest,run,samples=10)
+        results.write_bytes(original)
+        manifest=run/'run_manifest.json'; saved=json.loads(manifest.read_bytes())
+        saved['identity']['dataset_version']='v5'; rt.atomic_json(manifest,saved)
+        with self.assertRaises(rt.IntegrityError):report.analyze_saved(self.f.frozen,self.f.digest,run,samples=10)
+    def test_legacy_commands_only_expose_v6_cli(self):
+        root=Path(__file__).resolve().parents[2]
+        for name in ('evaluate','run_eval','report_eval','pool_repeats'):
+            r=subprocess.run([sys.executable,str(root/f'src/cfff_eval/{name}.py'),'--help'],
+                             capture_output=True,timeout=30)
+            self.assertEqual(r.returncode,0,r.stderr.decode())
+            self.assertIn('--manifest-sha256',r.stdout.decode())
+            self.assertNotIn('--conflict-eligibility',r.stdout.decode())
 
-    def test_filter_quarantine_before_limit_and_in_text_control(self):
-        held = next(row for row in self.rows if row['scoring_eligible'] is False)
-        active = next(row for row in self.rows if row['scoring_eligible'])
-        for text_only in (False, True):
-            with self.subTest(text_only=text_only), tempfile.TemporaryDirectory() as temp:
-                source, output = Path(temp)/'source.jsonl', Path(temp)/'out.jsonl'
-                evaluate.write_jsonl(source, [held, active])
-                args = Namespace(conflicts=str(source), output=str(output), limit=1,
-                                 model='test-stub', max_tokens=16, retries=1, resume=False,
-                                 workers=1, timeout=60, conflict_text_only=text_only)
-                def fake_call(row, *args, **kwargs):
-                    self.assertEqual(row['conflict_id'], active['conflict_id'])
-                    self.assertEqual(kwargs['text_only'], text_only)
-                    return {'conflict_id':row['conflict_id'], 'excluded':False, 'predicted':'A'}
-                with patch.object(evaluate, 'evaluate_conflict', side_effect=fake_call) as call, \
-                     patch.object(evaluate, 'summarise_conflicts'), contextlib.redirect_stdout(io.StringIO()):
-                    evaluate.run_conflicts(args)
-                self.assertEqual(call.call_count, 1)
-                result=evaluate.read_jsonl(output)
-                self.assertEqual([row['conflict_id'] for row in result], [active['conflict_id']])
-                self.assertEqual(result[0]['input_mode'], 'text_only' if text_only else 'photo')
-
-    def test_report_rejects_a_quarantined_gold(self):
-        gold = next(row for row in self.rows if row['scoring_eligible'] is False)
-        digest = hashlib.sha256(evaluate.CONFLICTS.read_bytes()).hexdigest()
-        result = {'conflict_id':gold['conflict_id'], 'dataset_version':'v5',
-                  'dataset_sha256':digest, 'input_mode':'photo'}
-        with self.assertRaisesRegex(ValueError, 'quarantined'):
-            report_eval.check_conflict_results([result], {gold['conflict_id']:gold},
-                                               'v5', digest, False, 'test')
-
-    def test_quarantined_audit_is_written_but_not_scored(self):
-        held = next(row for row in self.rows if row['scoring_eligible'] is False)
-        active = next(row for row in self.rows if row['scoring_eligible'])
-        with tempfile.TemporaryDirectory() as temp:
-            source, output = Path(temp)/'source.jsonl', Path(temp)/'out.jsonl'
-            evaluate.write_jsonl(source, [active, held])
-            args = Namespace(conflicts=str(source), output=str(output), limit=None,
-                             model='test-stub', max_tokens=16, retries=1, resume=False,
-                             workers=1, timeout=60, conflict_text_only=False,
-                             conflict_eligibility='quarantined')
-
-            def fake_call(row, *args, **kwargs):
-                self.assertEqual(row['conflict_id'], held['conflict_id'])
-                return {'conflict_id': row['conflict_id'], 'excluded': False, 'predicted': 'A'}
-
-            with patch.object(evaluate, 'evaluate_conflict', side_effect=fake_call) as call, \
-                 patch.object(evaluate, 'summarise_conflicts') as summarise, \
-                 contextlib.redirect_stdout(io.StringIO()):
-                evaluate.run_conflicts(args)
-
-            self.assertEqual(call.call_count, 1)
-            summarise.assert_not_called()
-            result = evaluate.read_jsonl(output)
-            self.assertEqual([row['conflict_id'] for row in result], [held['conflict_id']])
-            self.assertTrue(result[0]['audit_only'])
-            self.assertEqual(result[0]['dataset_sha256'],
-                             hashlib.sha256(source.read_bytes()).hexdigest())
-
-    def test_canonical_dataset_identity_is_v5(self):
-        identity = evaluate.dataset_identity(evaluate.CONFLICTS, evaluate.CONFLICTS)
-        self.assertEqual(identity['dataset_version'], 'v5')
-
-    def test_partial_group_and_invisible_refutation_are_rejected(self):
-        active = next(row for row in self.rows if row['scoring_eligible'] and row['label']=='反驳')
-        for mutation in ('partial', 'coverage'):
-            with self.subTest(mutation=mutation):
-                changed=copy.deepcopy(self.rows)
-                row=next(row for row in changed if row['conflict_id']==active['conflict_id'])
-                if mutation=='partial':
-                    row.update(scoring_eligible=False, status='quarantined')
-                    row['screening']['decision']='quarantine_group'
-                else:
-                    row['screening']['target_coverage']='not_shown'
-                original=check_conflict_pairs.read_rows
-                def read_rows(data, name):
-                    return changed if name=='conflict_items.jsonl' else original(data, name)
-                with patch.object(check_conflict_pairs, 'read_rows', side_effect=read_rows):
-                    with self.assertRaisesRegex(ValueError, 'complete matched groups|visible target'):
-                        check_conflict_pairs.check_pairs(evaluate.CONFLICTS.parent)
-
-    def test_risk_pair_is_removed_from_sensitivity_denominator(self):
-        risk = next(item for item in self.items if item.get('image_quality'))
-        safe = next(item for item in self.items if not item.get('image_quality'))
-        records=[]
-        for item, scores in ((risk, (0.0,1.0)), (safe, (1.0,1.0))):
-            for variant, score in zip(('photo','text_b'), scores):
-                records.append({'item_id':item['item_id'], 'variant':variant,
-                                'score':score, 'main_hit':bool(score)})
-        risks={item['item_id'] for item in self.items if item.get('image_quality')}
-        all_metrics=report_eval.summarise_items(records, {})
-        screened=report_eval.summarise_items([r for r in records if r['item_id'] not in risks], {})
-        self.assertEqual(all_metrics['delta'], -0.5)
-        self.assertEqual(screened['delta'], 0.0)
-        self.assertEqual(len(screened['pairs']), 1)
-
-
-if __name__ == '__main__':
-    unittest.main()
+if __name__=='__main__':unittest.main()

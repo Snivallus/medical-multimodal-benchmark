@@ -1,8 +1,13 @@
 # Deterministic line endings for text data and code. The frozen benchmark
-# MANIFEST hashes text files after normalising CRLF, so a Windows checkout and
-# a Linux checkout must not create different bytes.
+# v6 MANIFEST hashes actual bytes, so Windows and Linux checkouts must use
+# identical LF text. No line-ending normalization occurs during verification.
 data/**/*.jsonl text eol=lf
 data/**/*.json text eol=lf
 data/**/*.csv text eol=lf
 src/**/*.py text eol=lf
 *.md text eol=lf
+
+# Preserve the exact received independent review JSON bytes across checkouts.
+handoff/v6/audits/final/*.json -text whitespace=cr-at-eol
+.gitattributes text eol=lf
+src/cfff_eval/requirements.txt text eol=lf
