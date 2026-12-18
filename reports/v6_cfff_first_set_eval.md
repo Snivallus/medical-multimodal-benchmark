@@ -37,6 +37,6 @@
 
 ## 其他模型状态
 
-- **GLM-5.3-Flash**：截至 04:43 首轮已完成 643/643（格式失败 59、技术失败 0），第二轮正在进行（23/643）。已改为隔离 worktree 中的兼容性修复：`max_tokens=8192`（该模型会消耗大量 reasoning tokens）、接受 CFFF 实际返回的模型别名 `glm`、单任务非重试服务错误不终止整轮。当前进度见 `.tmp/cfff_eval/status/glm-5.3-flash.json` 及 `runs/cfff-firstset-glm-5-3-flash/bf3ee90e…/run_manifest.json`。此前进度是运行试验，不计正式三轮结果。
-- **Qwen3.8-27B**：CFFF 部署不稳定，低预算运行时大量 `truncated_unparseable`/技术失败，且单次响应可超过 300 秒；已暂停后用 `max_tokens=4096` 的修正运行重试。截至 04:43 第一轮只有 5/643 条成功，另有 3 条格式失败、3 条技术失败，进度极慢。尚无完整三轮结果，不能给出该模型分数。
+- **GLM-5.3-Flash**：首轮已完成 643/643（格式失败 59、技术失败 0）；第二轮持续进行。已改为隔离 worktree 中的兼容性修复：`max_tokens=8192`（该模型会消耗大量 reasoning tokens）、接受 CFFF 实际返回的模型别名 `glm`、单任务非重试服务错误不终止整轮。当前进度见 `.tmp/cfff_eval/status/glm-5.3-flash.json` 及 `runs/cfff-firstset-glm-5-3-flash/bf3ee90e…/run_manifest.json`。此前进度是运行试验，不计正式三轮结果。
+- **Qwen3.8-27B**：CFFF 部署不稳定，低预算运行时大量 `truncated_unparseable`/技术失败，且单次响应可超过 300 秒；重启后以 `max_tokens=4096` 重试到 06:12，第一轮仍只有 35/643 条已处理（格式失败 19、技术失败 7、待处理 608），随后因持续停滞停止本轮尝试。尚无完整三轮结果，不能给出该模型分数；运行目录可续评，待服务恢复后再试。
 - 其他模型的每轮、均值和极差、全部 CI 及失败率在完成三轮后另行补入；本页当前不是三模型比较结论。
