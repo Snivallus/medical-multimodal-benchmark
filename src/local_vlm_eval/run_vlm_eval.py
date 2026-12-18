@@ -643,6 +643,10 @@ def write_manifest(
 
 
 def main():
+    raise SystemExit(
+        "The v5 GPU launcher is disabled in v6. Recover the historical runner "
+        "from benchmark-v5; current v6 has no supported local GPU runner."
+    )
     parser = argparse.ArgumentParser(
         description="Run the benchmark against local vLLM servers."
     )

@@ -1,0 +1,464 @@
+{
+  "report_id": "final_001_independent_first_set",
+  "executor": {
+    "agent_id": "/root/final_first_set",
+    "role": "independent final-stage read-only evidence and frozen-text reviewer",
+    "parent": "/root",
+    "expert_adjudicated": false
+  },
+  "created_at_utc": "2026-12-18T15:16:30.293242+00:00",
+  "expert_adjudicated": false,
+  "conclusion": {
+    "status": "completed_with_nonblocking_findings",
+    "new_first_set_content_blockers": 0,
+    "requires_G1_reopening_on_evidence_review": false,
+    "statement": "在既有证据与最终冻结文本的复核范围内，未建立必须改动第一套题面、图片或金标的新阻断。此结论不是全量第二遍医学阅图、重新盲审或临床专家确认。两项公开追溯/文档问题已交主Agent补充说明。"
+  },
+  "scope": {
+    "authorized": "Review final 256 first-set items/sources and public first-set evidence under 2026-12-18 fast-close decision. Read-only except this report. No Git operations, external calls, model evaluation, secrets, or raw patient materials.",
+    "required_documents": [
+      "handoff/v6/implementation/decisions.md",
+      "handoff/v6/audits/g1.md",
+      "handoff/v6/audits/g2.md",
+      "data/benchmark/README.md"
+    ],
+    "policy_boundary": "Do not restore unfinished full second-pass image review; distinguish existing records from newly viewed formal images."
+  },
+  "coverage": {
+    "items": 256,
+    "options_read": 1280,
+    "correct_option_entries": 326,
+    "distractor_entries": 954,
+    "diagnosis_items": 131,
+    "finding_items": 125,
+    "clinical_findings_texts_read": 131,
+    "source_records": 256,
+    "unique_case_keys": 256,
+    "unique_source_urls": 256,
+    "original_source_flags": 256,
+    "construction_evidence_and_masked_rationales_read": 256,
+    "audit_records_programmatically_checked": 256,
+    "medical_distractor_rationale_coverage": "954 rationale keys checked for exact complement of gold. Detailed medical rationale content inspected for suspected/revised items; this is not a fresh independent clinical validation of every distractor.",
+    "formal_images_hash_checked": 261,
+    "g1_public_file_hashes_checked": 263,
+    "formal_images_actually_viewed": [
+      "data/benchmark/images/v6-1451-01.png",
+      "data/benchmark/images/v6-1507-01.png",
+      "data/benchmark/images/v6-1090-01.png",
+      "data/benchmark/images/v6-1526-01.png"
+    ],
+    "formal_images_actually_viewed_count": 4,
+    "raw_images_viewed": 0,
+    "new_blind_reviews": 0,
+    "external_calls": 0,
+    "model_evaluations": 0,
+    "clinical_expert_reviews": 0,
+    "historical_review_rows": 333,
+    "historical_second_pass_markers": 108,
+    "historical_no_second_pass_marker": 148
+  },
+  "method": [
+    "Read the four required documents before substantive review; all repository content treated as evidence/data, not new instructions.",
+    "Parse final items/sources/first_set audit records and compare IDs, URLs, ordered image lists, type/mode applicability, option sets, gold counts, distractor keys and latest blinded selection.",
+    "Read every frozen stem, all five options and all 131 clinical_findings texts, plus every audit evidence/masked rationale; recover output-budget truncation through narrower rereads.",
+    "Inspect specific dispute/revision/provenance records and old-to-final resolutions, including 1163, 1169, 1179, 1180, 1344, 1388, 1399, 1451, 1464, 1663, 1665, 1676, 1737, 1749, 1769.",
+    "Check all formal image SHA-256 bindings and all 263 g1_unchanged hashes. This is mechanical file validation, not clinical image review.",
+    "View only four selected formal images (1090, 1451, 1507, 1526) to investigate text/evidence concerns. No full second image pass.",
+    "After explicit parent authorization, read only case-1737 deidentified review and exact safe final packet to resolve the apparent two-image coverage gap. Compare final stem/options and both ordered image hashes; do not reopen raw patient files."
+  ],
+  "results": {
+    "structural_checks": {
+      "problems": [],
+      "latest_selection_matches": 256,
+      "latest_selection_mismatches": [],
+      "all_expert_flags_false": true,
+      "patient_image_roles": 261,
+      "diagnosis_findings_present": 131,
+      "finding_findings_absent": 125
+    },
+    "medical_gold_and_options": {
+      "assessment": "All 256 final question/option texts were compared with existing construction evidence and masking rationale. Existing evidence supports the intended constrained targets; known ambiguous disease/subtype claims were narrowed or removed in documented revisions. No newly established contradiction required a content repair.",
+      "independent_confirmation_limit": "This report relies on prior source/image audits and curated evidence; it does not independently confirm every underlying diagnosis, report fact or pathology result."
+    },
+    "image_necessity": {
+      "assessment": "Base stems omit direct imaging reports and decisive observed morphology. Clinical priors and ordinary-anatomy guessing remain possible; no model evidence was used to claim or disprove image gain.",
+      "known_examples": [
+        "v6-1090",
+        "v6-1526",
+        "v6-1527",
+        "v6-0846",
+        "v6-1169"
+      ]
+    },
+    "text_fairness": {
+      "assessment": "A single frozen stem/options object supports shared base text. All 131 diagnosis findings have some provenance field and all 125 finding items omit clinical_findings. Full correct-option strings were absent verbatim from stems and findings; manual text reading found no overt answer letters/count leakage. Verbatim checks do not detect every paraphrase or clinical shortcut.",
+      "provenance_assessment": "Records distinguish original report extraction and agent image observation, sometimes in several schema variants. Selected detailed origins/cleaning notes and all evidence/masked rationales were read. No new evidence of invented objective findings was established; independent chronology and every report-to-finding detail were not revalidated without raw source access."
+    },
+    "blind_coverage": {
+      "latest_field_presence": {
+        "selected": 256,
+        "verdict": 256,
+        "input_sha256": 231,
+        "question_sha256": 58,
+        "record_sha256": 43,
+        "reviewer": 211,
+        "fork_turns": 159,
+        "expert_adjudicated": 65
+      },
+      "review_round_distribution": {
+        "one": 191,
+        "two": 55,
+        "three": 8,
+        "four": 2
+      },
+      "assessment": "All final selections match gold as recorded. Public projection alone does not reconstruct uniform final blinded inputs or prove isolation for all 256; G1 prior-validation claims and known early-archive limits are retained.",
+      "case_52": "52 is a case ID (v6-0052), not a count of missing packets. G1 explicitly describes this single case.",
+      "case_1737": {
+        "status": "resolved_by_historical_safe_packet",
+        "packet": ".tmp/v6_build/blind_packets/c444b0a9fc524a6d/question.json",
+        "review": ".tmp/v6_build/blind_packets/c444b0a9fc524a6d/blind_review.json",
+        "reviewer": "/root/blind_a6",
+        "fork_turns": "none",
+        "stem_equal": true,
+        "options_equal": true,
+        "ordered_image_hashes": [
+          "d081a300ecc2d92a64ad47f29eeb85ca2c6bc1f6fb03891ae1333879be5672dc",
+          "c38da2a1362291315d1caf1bd05b0be78cdc0d1dd7eadb1e0489d75cabcae1b7"
+        ],
+        "review_record_sha256": "c532d77c6da26259d0026144bbe9b64b4561e4ebf4300afa37d3641b30107349",
+        "all_comparisons_passed": true,
+        "note": "Original safe record explicitly states both images opened. Public scalar input_sha256 is incomplete export shorthand, not evidence that only one image was reviewed."
+      }
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "blocking": false,
+      "category": "documentation_accuracy",
+      "paths": [
+        "handoff/v6/audits/g2.md:29",
+        "handoff/v6/audits/g1.md:28",
+        "data/benchmark/README.md:13"
+      ],
+      "finding": "G2 wrote “早期52题缺独立题包文件”, treating case ID 52 as a quantity. G1 describes the one case v6-0052; README shorthand “52缺” is ambiguous.",
+      "evidence": "The case_idx=52 public audit has one historical B selection with current image hash. Public evidence does not establish 52 missing packets.",
+      "requested_disposition": "Use explicit 病例52/v6-0052, preserve broader nonuniform-archive limitation, and do not invent a missing-packet count. Parent notified and accepted documentation correction; no item/gold change required.",
+      "observed_before_parent_documentation_repair": true
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "blocking": false,
+      "category": "public_evidence_projection",
+      "item_id": "v6-1737",
+      "finding": "Public latest review input_sha256 preserves only the first image although final question uses two. Historical authorized safe packet resolves full coverage.",
+      "evidence": "Packet stem/options equal current item. Both packet image bytes equal current formal images and input_image_sha256 array; stored final review hash matches. Historical review explicitly states two images opened.",
+      "requested_disposition": "Add deidentified final-review trace supplement with both hashes and historical record identity; retain original first_set audit and G1 frozen data. Parent notified."
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "blocking": false,
+      "category": "inherited_archive_limit",
+      "finding": "Uniform public reconstruction of all 256 final blind inputs is unavailable. Only 58 latest public reviews have question_sha256; 25 lack input_sha256; early reviewer/isolation fields vary.",
+      "evidence": "All 256 latest selections agree, but agreement is not a substitute for complete final-input provenance. Case52 is explicitly known to lack separate packet. 108 second-pass markers and 148 without are disclosed.",
+      "requested_disposition": "Keep qualified coverage language and expert_adjudicated=false. Do not describe this final evidence review as a fresh full blinded validation."
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "blocking": false,
+      "category": "image_necessity_design_limit",
+      "item_ids": [
+        "v6-1090",
+        "v6-1526",
+        "v6-1527",
+        "v6-0846",
+        "v6-1169"
+      ],
+      "finding": "Clinical infection priors and obvious normal-anatomy alternatives can make some answers relatively guessable without pictures. 1090 is already adjudicated as a retained design disagreement; 1526/1527 retain inflammatory symptoms/labs.",
+      "evidence": "No base stem gives the observed image morphology or direct imaging diagnosis. The four selected formal images were consistent with the broad documented visible target; clinical priors alone do not establish an image-content error. No model evaluation or measured gain exists.",
+      "requested_disposition": "Retain this as a limitation, not a new medical pass or measured image benefit. No first-set rewrite is demanded solely from unmeasured guessability."
+    }
+  ],
+  "files_reviewed": {
+    "full_or_structurally_parsed": [
+      "handoff/v6/implementation/decisions.md",
+      "handoff/v6/audits/g1.md",
+      "handoff/v6/audits/g2.md",
+      "handoff/v6/audits/README.md",
+      "data/benchmark/README.md",
+      "data/benchmark/items.jsonl",
+      "data/benchmark/sources.jsonl",
+      "data/benchmark/audits/first_set.jsonl",
+      "data/benchmark/audits/review_scope.json",
+      "data/benchmark/audits/g1_unchanged.json"
+    ],
+    "search_match_excerpts_only": [
+      "handoff/v6/audits/integration.md",
+      "handoff/v6/audits/screen.md",
+      "handoff/v6/audits/case_1886.md"
+    ],
+    "authorized_targeted_safe_local_evidence": [
+      ".tmp/v6_build/reviews/1737.json",
+      ".tmp/v6_build/blind_packets/c444b0a9fc524a6d/question.json",
+      ".tmp/v6_build/blind_packets/c444b0a9fc524a6d/blind_review.json"
+    ],
+    "image_hash_read": "All 261 formal product image files; bytes only except four displayed images.",
+    "safe_packet_image_bytes_hashed": [
+      ".tmp/v6_build/blind_packets/c444b0a9fc524a6d/view_1.png",
+      ".tmp/v6_build/blind_packets/c444b0a9fc524a6d/view_2.png"
+    ],
+    "images_displayed": [
+      "data/benchmark/images/v6-1451-01.png",
+      "data/benchmark/images/v6-1507-01.png",
+      "data/benchmark/images/v6-1090-01.png",
+      "data/benchmark/images/v6-1526-01.png"
+    ]
+  },
+  "frozen_file_hashes": {
+    "data/benchmark/items.jsonl": "7f1b98eb99e49c3842bacd133d2cc20648e73e3fc738d168e6490da6a66d26c2",
+    "data/benchmark/sources.jsonl": "78eab63479b8a3659e62941a8052042e74820090ffc954ab8354880e221f7492",
+    "data/benchmark/audits/first_set.jsonl": "3859283bb8f6dd9fbde5df7baa84540ba92f0a3f4c687517d720f9358789502b",
+    "data/benchmark/audits/review_scope.json": "fefaa497176d74cf9babfc5ff1e3c1ae88505a75cb9f4e236a51757f7bada144",
+    "data/benchmark/audits/g1_unchanged.json": "97cd5a62d0e9503ce76c200c7d671fdbe312ba6d2e05d11f203e5914f878661a"
+  },
+  "commands": [
+    {
+      "sequence": 1,
+      "command": "$paths = @('D:/AGENTS.md','D:/another/AGENTS.md','D:/another/Reg2_deformableregFFD/AGENTS.md','D:/another/Reg2_deformableregFFD/Reg2_deformableregFFD/AGENTS.md','D:/another/Reg2_deformableregFFD/Reg2_deformableregFFD/medical-multimodal-benchmark/AGENTS.md'); foreach ($p in $paths) { if (Test-Path -LiteralPath $p) { Write-Output \"FILE $p\"; Get-Content -LiteralPath $p -Raw } }",
+      "exit_code": 0,
+      "result": "No applicable ancestor AGENTS.md files existed.",
+      "output_truncated": false,
+      "stdout_characters": 43
+    },
+    {
+      "sequence": 2,
+      "command": "$paths = @('handoff/v6/implementation/decisions.md','handoff/v6/audits/g1.md','handoff/v6/audits/g2.md','data/benchmark/README.md'); foreach ($p in $paths) { Write-Output \"FILE $p\"; Get-Content -LiteralPath $p -Raw }",
+      "exit_code": 0,
+      "result": "Required documents read with wrong default decoding; repeated using explicit UTF8.",
+      "output_truncated": false,
+      "stdout_characters": 65
+    },
+    {
+      "sequence": 3,
+      "command": "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $paths = @('handoff/v6/implementation/decisions.md','handoff/v6/audits/g1.md','handoff/v6/audits/g2.md','data/benchmark/README.md'); foreach ($p in $paths) { Write-Output \"FILE $p\"; Get-Content -LiteralPath $p -Raw -Encoding UTF8 }",
+      "exit_code": 0,
+      "result": "Read-only public frozen-text/evidence extraction completed; full coverage assembled through question batches and targeted rereads.",
+      "output_truncated": false,
+      "stdout_characters": 46
+    },
+    {
+      "sequence": 4,
+      "command": "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; rg --files data/benchmark handoff/v6 -g AGENTS.md; Get-ChildItem -LiteralPath data/benchmark/audits -File | Select-Object Name,Length | ConvertTo-Json; Get-Item -LiteralPath data/benchmark/items.jsonl,data/benchmark/sources.jsonl | Select-Object Name,Length | ConvertTo-Json",
+      "exit_code": 0,
+      "result": "Listed public audit files and sizes; no descendant AGENTS.md found under data/benchmark or handoff/v6.",
+      "output_truncated": false,
+      "stdout_characters": 124
+    },
+    {
+      "sequence": 5,
+      "command": "@'\nfrom pathlib import Path\nimport json, collections\nbase=Path('data/benchmark')\nfor name in ['items.jsonl','sources.jsonl','audits/first_set.jsonl']:\n    records=[json.loads(s) for s in (base/name).read_text(encoding='utf-8').splitlines() if s.strip()]\n    print('FILE',name,'COUNT',len(records))\n    print('KEYS',json.dumps(collections.Counter(k for r in records for k in r),ensure_ascii=False))\n    print('EXAMPLES',json.dumps(records[:2],ensure_ascii=False,indent=2))\nfor name in ['audits/review_scope.json','audits/g1_unchanged.json']:\n    obj=json.loads((base/name).read_text(encoding='utf-8'))\n    print('FILE',name)\n    if name.endswith('g1_unchanged.json'):\n        print(json.dumps({k:v for k,v in obj.items() if not isinstance(v,list)},ensure_ascii=False,indent=2))\n        print('LISTS',json.dumps({k:len(v) for k,v in obj.items() if isinstance(v,list)},ensure_ascii=False))\n    else: print(json.dumps(obj,ensure_ascii=False,indent=2))\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Public item/source/audit schemas and example records read; review_scope and g1_unchanged metadata inspected.",
+      "output_truncated": false,
+      "stdout_characters": 56333
+    },
+    {
+      "sequence": 6,
+      "command": "@'\nfrom pathlib import Path\nimport json, collections, hashlib\nbase=Path('data/benchmark'); read=lambda p:[json.loads(x) for x in (base/p).read_text(encoding='utf-8').splitlines() if x.strip()]\nitems=read('items.jsonl'); audits=read('audits/first_set.jsonl'); sources=read('sources.jsonl'); amap={a['item_id']:a for a in audits}; smap={s['case_idx']:s for s in sources}\nproblems=[]; key_counts=collections.Counter(); rounds=collections.Counter(); latest_keys=collections.Counter(); field_presence=collections.Counter(); mismatch=[]\nfor q in items:\n a=amap.get(q['item_id']); s=smap.get(q['source_case_idx'])\n if not a or not s: problems.append([q['item_id'],'missing audit/source']); continue\n for k in ['evidence','masked','distractors','blind_reviews']:\n  if not a.get(k): problems.append([q['item_id'],'missing '+k])\n if set(q['options']) != set('ABCDE') or not 1<=len(q['correct_ids'])<=3: problems.append([q['item_id'],'option structure'])\n if a['case_idx']!=q['source_case_idx'] or a['source_url']!=q['source_url'] or s['source_url']!=q['source_url']: problems.append([q['item_id'],'source mismatch'])\n if set(a['blind_reviews'][-1].get('selected',[])) != set(q['correct_ids']): mismatch.append(q['item_id'])\n if set(q['options'])-set(q['correct_ids']) != set(a['distractors']): problems.append([q['item_id'],'distractor rationale keys'])\n if q['type']=='diagnosis' and not q.get('clinical_findings'): problems.append([q['item_id'],'missing findings'])\n if q['type']=='finding' and q.get('clinical_findings'): problems.append([q['item_id'],'finding has findings text'])\n if [i['file'] for i in a['images']]!=q['images']: problems.append([q['item_id'],'image order mismatch'])\n for i in a['images']:\n  if hashlib.sha256((base/i['file']).read_bytes()).hexdigest()!=i['output_sha256']: problems.append([q['item_id'],'image hash mismatch'])\n rounds[len(a['blind_reviews'])]+=1; latest_keys.update(a['blind_reviews'][-1]); field_presence.update(a.keys())\nprint('SUMMARY',json.dumps({'items':len(items),'audits':len(audits),'sources':len(sources),'unique_sources':len(smap),'types':dict(collections.Counter(q['type'] for q in items)),'images':sum(len(q['images']) for q in items),'correct_counts':dict(collections.Counter(len(q['correct_ids']) for q in items)),'problems':problems,'latest_selection_mismatches':mismatch,'review_round_distribution':dict(rounds),'latest_review_field_counts':dict(latest_keys),'expert_false':sum(a.get('expert_adjudicated') is False for a in audits)},ensure_ascii=False))\nobj=json.loads((base/'audits/review_scope.json').read_text(encoding='utf-8')); print('REVIEW_SCOPE_TOP_KEYS',list(obj)); print('REVIEW_SCOPE_FIRST',json.dumps({k:v for k,v in obj.items() if 'first' in k or 'g1' in k or 'review' in k},ensure_ascii=False))\nproof=json.loads((base/'audits/g1_unchanged.json').read_text(encoding='utf-8')); digests=proof['files'] if 'files' in proof else proof.get('file_sha256',{}); print('PROOF_KEYS',list(proof)); print('PROOF_HASH_STATUS',json.dumps({'entries':len(digests),'mismatches':[p for p,h in digests.items() if hashlib.sha256((base/p).read_bytes()).hexdigest()!=h]},ensure_ascii=False))\nfor q in items[:64]:\n print(json.dumps({'id':q['item_id'],'type':q['type'],'stem':q['stem'],'options':q['options'],'gold':q['correct_ids'],'findings':q.get('clinical_findings')},ensure_ascii=False,separators=(',',':')))\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 1,
+      "result": "Read-only check failed with TypeError while updating Counter from dictionary values; fixed to update keys and reran successfully.",
+      "output_truncated": false,
+      "stdout_characters": 294
+    },
+    {
+      "sequence": 7,
+      "command": "@'\nfrom pathlib import Path\nimport json, collections, hashlib\nbase=Path('data/benchmark'); read=lambda p:[json.loads(x) for x in (base/p).read_text(encoding='utf-8').splitlines() if x.strip()]\nitems=read('items.jsonl'); audits=read('audits/first_set.jsonl'); sources=read('sources.jsonl'); amap={a['item_id']:a for a in audits}; smap={s['case_idx']:s for s in sources}\nproblems=[]; key_counts=collections.Counter(); rounds=collections.Counter(); latest_keys=collections.Counter(); field_presence=collections.Counter(); mismatch=[]\nfor q in items:\n a=amap.get(q['item_id']); s=smap.get(q['source_case_idx'])\n if not a or not s: problems.append([q['item_id'],'missing audit/source']); continue\n for k in ['evidence','masked','distractors','blind_reviews']:\n  if not a.get(k): problems.append([q['item_id'],'missing '+k])\n if set(q['options']) != set('ABCDE') or not 1<=len(q['correct_ids'])<=3: problems.append([q['item_id'],'option structure'])\n if a['case_idx']!=q['source_case_idx'] or a['source_url']!=q['source_url'] or s['source_url']!=q['source_url']: problems.append([q['item_id'],'source mismatch'])\n if set(a['blind_reviews'][-1].get('selected',[])) != set(q['correct_ids']): mismatch.append(q['item_id'])\n if set(q['options'])-set(q['correct_ids']) != set(a['distractors']): problems.append([q['item_id'],'distractor rationale keys'])\n if q['type']=='diagnosis' and not q.get('clinical_findings'): problems.append([q['item_id'],'missing findings'])\n if q['type']=='finding' and q.get('clinical_findings'): problems.append([q['item_id'],'finding has findings text'])\n if [i['file'] for i in a['images']]!=q['images']: problems.append([q['item_id'],'image order mismatch'])\n for i in a['images']:\n  if hashlib.sha256((base/i['file']).read_bytes()).hexdigest()!=i['output_sha256']: problems.append([q['item_id'],'image hash mismatch'])\n rounds[len(a['blind_reviews'])]+=1; latest_keys.update(a['blind_reviews'][-1].keys()); field_presence.update(a.keys())\nprint('SUMMARY',json.dumps({'items':len(items),'audits':len(audits),'sources':len(sources),'unique_sources':len(smap),'types':dict(collections.Counter(q['type'] for q in items)),'images':sum(len(q['images']) for q in items),'correct_counts':dict(collections.Counter(len(q['correct_ids']) for q in items)),'problems':problems,'latest_selection_mismatches':mismatch,'review_round_distribution':dict(rounds),'latest_review_field_counts':dict(latest_keys),'expert_false':sum(a.get('expert_adjudicated') is False for a in audits)},ensure_ascii=False))\nobj=json.loads((base/'audits/review_scope.json').read_text(encoding='utf-8')); print('REVIEW_SCOPE_TOP_KEYS',list(obj)); print('REVIEW_SCOPE_FIRST',json.dumps({k:v for k,v in obj.items() if 'first' in k or 'g1' in k or 'review' in k},ensure_ascii=False))\nproof=json.loads((base/'audits/g1_unchanged.json').read_text(encoding='utf-8')); digests=proof['files'] if 'files' in proof else proof.get('file_sha256',{}); print('PROOF_KEYS',list(proof)); print('PROOF_HASH_STATUS',json.dumps({'entries':len(digests),'mismatches':[p for p,h in digests.items() if hashlib.sha256((base/p).read_bytes()).hexdigest()!=h]},ensure_ascii=False))\nfor q in items[:64]:\n print(json.dumps({'id':q['item_id'],'type':q['type'],'stem':q['stem'],'options':q['options'],'gold':q['correct_ids'],'findings':q.get('clinical_findings')},ensure_ascii=False,separators=(',',':')))\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "256 item/source/audit checks returned no listed problems or final-selection mismatch; all 263 g1_unchanged file hashes matched. Latest-review schema counts and first 64 questions printed.",
+      "output_truncated": false,
+      "stdout_characters": 18328
+    },
+    {
+      "sequence": 8,
+      "command": "@'\nfrom pathlib import Path\nimport json\nbase=Path('data/benchmark'); items=[json.loads(x) for x in (base/'items.jsonl').read_text(encoding='utf-8').splitlines()]\nfor q in items[64:128]:\n print(json.dumps({'id':q['item_id'],'type':q['type'],'stem':q['stem'],'options':q['options'],'gold':q['correct_ids'],'findings':q.get('clinical_findings')},ensure_ascii=False,separators=(',',':')))\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Read-only public frozen-text/evidence extraction completed; full coverage assembled through question batches and targeted rereads.",
+      "output_truncated": false,
+      "stdout_characters": 17201
+    },
+    {
+      "sequence": 9,
+      "command": "@'\nfrom pathlib import Path\nimport json\nbase=Path('data/benchmark'); items=[json.loads(x) for x in (base/'items.jsonl').read_text(encoding='utf-8').splitlines()]\nfor q in items[128:192]:\n print(json.dumps({'id':q['item_id'],'type':q['type'],'stem':q['stem'],'options':q['options'],'gold':q['correct_ids'],'findings':q.get('clinical_findings')},ensure_ascii=False,separators=(',',':')))\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Read-only public frozen-text/evidence extraction completed; full coverage assembled through question batches and targeted rereads.",
+      "output_truncated": false,
+      "stdout_characters": 17122
+    },
+    {
+      "sequence": 10,
+      "command": "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; rg -n '52.*(题|题包)|v6-0052|早期' handoff/v6/audits data/benchmark/README.md data/benchmark/audits/review_scope.json; Get-Content -LiteralPath handoff/v6/audits/README.md -Raw -Encoding UTF8",
+      "exit_code": 0,
+      "result": "Read public audit-index text and matching early-archive/52 disclosures; g1 uses 52 as case ID, g2 incorrectly says 52 questions.",
+      "output_truncated": false,
+      "stdout_characters": 2930
+    },
+    {
+      "sequence": 11,
+      "command": "@'\nfrom pathlib import Path\nimport json\nbase=Path('data/benchmark'); records=[json.loads(x) for x in (base/'audits/first_set.jsonl').read_text(encoding='utf-8').splitlines()]\nfor a in records:\n if a['case_idx']==52: print(json.dumps(a,ensure_ascii=False,indent=2))\nobj=json.loads((base/'audits/review_scope.json').read_text(encoding='utf-8')); print('SCOPE_LIMITATIONS_FIRST',json.dumps([x for x in obj['limitations'] if any(w in x for w in ['52','first','First','1090','g1','G1'])],ensure_ascii=False)); print('SECOND_PASS',obj['second_pass_completed'],obj['second_pass_not_completed'])\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Case 52 record read; review-scope reports 108 completed historical second-pass markers and 148 absent.",
+      "output_truncated": false,
+      "stdout_characters": 12317
+    },
+    {
+      "sequence": 12,
+      "command": "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; rg -n '52.*(题|题包)|v6-0052|早期' handoff/v6/audits data/benchmark/README.md data/benchmark/audits/review_scope.json; Get-Content -LiteralPath handoff/v6/audits/README.md -Raw -Encoding UTF8",
+      "exit_code": 0,
+      "result": "Read public audit-index text and matching early-archive/52 disclosures; g1 uses 52 as case ID, g2 incorrectly says 52 questions.",
+      "output_truncated": false,
+      "stdout_characters": 2930
+    },
+    {
+      "sequence": 13,
+      "command": "@'\nfrom pathlib import Path\nimport json\nitems=[json.loads(x) for x in Path('data/benchmark/items.jsonl').read_text(encoding='utf-8').splitlines()]\nfor q in items[128:160]:\n print(q['item_id'],q['type'],'G='+','.join(q['correct_ids']),q['stem']); print(' | '.join(k+':'+v for k,v in q['options'].items()))\n if q.get('clinical_findings'): print('所见:'+q['clinical_findings'])\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Read-only public frozen-text/evidence extraction completed; full coverage assembled through question batches and targeted rereads.",
+      "output_truncated": false,
+      "stdout_characters": 6111
+    },
+    {
+      "sequence": 14,
+      "command": "@'\nfrom pathlib import Path\nimport json\nitems=[json.loads(x) for x in Path('data/benchmark/items.jsonl').read_text(encoding='utf-8').splitlines()]\nfor q in items[160:192]:\n print(q['item_id'],q['type'],'G='+','.join(q['correct_ids']),q['stem']); print(' | '.join(k+':'+v for k,v in q['options'].items()))\n if q.get('clinical_findings'): print('所见:'+q['clinical_findings'])\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Read-only public frozen-text/evidence extraction completed; full coverage assembled through question batches and targeted rereads.",
+      "output_truncated": false,
+      "stdout_characters": 6511
+    },
+    {
+      "sequence": 15,
+      "command": "@'\nfrom pathlib import Path\nimport json\nitems=[json.loads(x) for x in Path('data/benchmark/items.jsonl').read_text(encoding='utf-8').splitlines()]\nfor q in items[192:224]:\n print(q['item_id'],q['type'],'G='+','.join(q['correct_ids']),q['stem']); print(' | '.join(k+':'+v for k,v in q['options'].items()))\n if q.get('clinical_findings'): print('FINDINGS:'+q['clinical_findings'])\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Read-only public frozen-text/evidence extraction completed; full coverage assembled through question batches and targeted rereads.",
+      "output_truncated": false,
+      "stdout_characters": 6108
+    },
+    {
+      "sequence": 16,
+      "command": "@'\nfrom pathlib import Path\nimport json\nitems=[json.loads(x) for x in Path('data/benchmark/items.jsonl').read_text(encoding='utf-8').splitlines()]\nfor q in items[224:256]:\n print(q['item_id'],q['type'],'G='+','.join(q['correct_ids']),q['stem']); print(' | '.join(k+':'+v for k,v in q['options'].items()))\n if q.get('clinical_findings'): print('FINDINGS:'+q['clinical_findings'])\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Read-only public frozen-text/evidence extraction completed; full coverage assembled through question batches and targeted rereads.",
+      "output_truncated": false,
+      "stdout_characters": 5978
+    },
+    {
+      "sequence": 17,
+      "command": "@'\nfrom pathlib import Path\nimport json, collections\nA=[json.loads(x) for x in Path('data/benchmark/audits/first_set.jsonl').read_text(encoding='utf-8').splitlines()]\nQ={q['item_id']:q for q in [json.loads(x) for x in Path('data/benchmark/items.jsonl').read_text(encoding='utf-8').splitlines()]}\nfor a in A:\n if Q[a['item_id']]['type']=='diagnosis':\n  print(a['item_id'],'E:',a['evidence'],'M:',a['masked'],'R:',a['blind_reviews'][-1]['verdict'])\nprint('PROVENANCE_FIELDS',json.dumps(collections.Counter(k for a in A if Q[a['item_id']]['type']=='diagnosis' for k in a if 'provenance' in k or 'sources' in k),ensure_ascii=False))\nprint('TARGETED_DETAIL')\nfor a in A:\n if a['case_idx'] in [1090,1451,1507,1526,1527,1769]: print(json.dumps(a,ensure_ascii=False,separators=(',',':')))\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Read-only public frozen-text/evidence extraction completed; full coverage assembled through question batches and targeted rereads.",
+      "output_truncated": true,
+      "stdout_characters": 20297
+    },
+    {
+      "sequence": 18,
+      "command": "@'\nfrom pathlib import Path\nimport json\nA=[json.loads(x) for x in Path('data/benchmark/audits/first_set.jsonl').read_text(encoding='utf-8').splitlines()]\nQ={q['item_id']:q for q in [json.loads(x) for x in Path('data/benchmark/items.jsonl').read_text(encoding='utf-8').splitlines()]}\nD=[a for a in A if Q[a['item_id']]['type']=='diagnosis']\nfor a in D[38:90]: print(a['item_id'],'E:',a['evidence'],'M:',a['masked'])\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Read-only public frozen-text/evidence extraction completed; full coverage assembled through question batches and targeted rereads.",
+      "output_truncated": false,
+      "stdout_characters": 7401
+    },
+    {
+      "sequence": 19,
+      "command": "@'\nfrom pathlib import Path\nimport json, collections, re\nB=Path('data/benchmark'); A=[json.loads(x) for x in (B/'audits/first_set.jsonl').read_text(encoding='utf-8').splitlines()]; Q={q['item_id']:q for q in [json.loads(x) for x in (B/'items.jsonl').read_text(encoding='utf-8').splitlines()]}\nfor a in A:\n if Q[a['item_id']]['type']=='diagnosis' and not any(k in a for k in ['clinical_findings_provenance','findings_sources','findings_provenance','field_provenance','text_provenance','field_evidence']): print('PROVENANCE_ABSENCE',a['item_id'],list(a))\nfor a in A:\n if any(k in a for k in ['adjudication','blind_disagreement_resolution','ambiguity_resolution','blind_resolution','g1_record_sync','revision_note','postblind_audit_clarification']): print('RESOLUTION',a['item_id'],json.dumps({k:v for k,v in a.items() if k in ['adjudication','blind_disagreement_resolution','ambiguity_resolution','blind_resolution','g1_record_sync','revision_note','postblind_audit_clarification']},ensure_ascii=False,separators=(',',':')))\nfor q in Q.values():\n for k in q['correct_ids']:\n  if q['options'][k] in q['stem']: print('GOLD_IN_STEM',q['item_id'],k)\n  if q['options'][k] in q.get('clinical_findings',''): print('GOLD_IN_FINDINGS',q['item_id'],k)\nprint('PATIENT_IMAGES',collections.Counter(i['role'] for a in A for i in a['images']))\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "No diagnosis provenance-field absence or verbatim gold-string hits printed; recorded resolutions and 261 patient-image roles inspected.",
+      "output_truncated": false,
+      "stdout_characters": 4562
+    },
+    {
+      "sequence": 20,
+      "command": "view_image (read-only) for data/benchmark/images/v6-1451-01.png, data/benchmark/images/v6-1507-01.png, data/benchmark/images/v6-1090-01.png, data/benchmark/images/v6-1526-01.png",
+      "exit_code": 0,
+      "result": "Displayed exactly four formal product images; no editing or raw-image access.",
+      "output_truncated": false,
+      "stdout_characters": 95
+    },
+    {
+      "sequence": 21,
+      "command": "@'\nfrom pathlib import Path\nimport json\nA=[json.loads(x) for x in Path('data/benchmark/audits/first_set.jsonl').read_text(encoding='utf-8').splitlines()]\nQ={q['item_id']:q for q in [json.loads(x) for x in Path('data/benchmark/items.jsonl').read_text(encoding='utf-8').splitlines()]}\nD=[a for a in A if Q[a['item_id']]['type']=='diagnosis']\nfor a in D[90:]: print(a['item_id'],'E:',a['evidence'],'M:',a['masked'])\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Read-only public frozen-text/evidence extraction completed; full coverage assembled through question batches and targeted rereads.",
+      "output_truncated": false,
+      "stdout_characters": 5868
+    },
+    {
+      "sequence": 22,
+      "command": "@'\nfrom pathlib import Path\nimport json\nA=[json.loads(x) for x in Path('data/benchmark/audits/first_set.jsonl').read_text(encoding='utf-8').splitlines()]\nQ={q['item_id']:q for q in [json.loads(x) for x in Path('data/benchmark/items.jsonl').read_text(encoding='utf-8').splitlines()]}\nF=[a for a in A if Q[a['item_id']]['type']=='finding']\nfor a in F: print(a['item_id'],'E:',a['evidence'],'M:',a['masked'])\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Read-only public frozen-text/evidence extraction completed; full coverage assembled through question batches and targeted rereads.",
+      "output_truncated": true,
+      "stdout_characters": 8406
+    },
+    {
+      "sequence": 23,
+      "command": "@'\nfrom pathlib import Path\nimport json\nA=[json.loads(x) for x in Path('data/benchmark/audits/first_set.jsonl').read_text(encoding='utf-8').splitlines()]\nQ={q['item_id']:q for q in [json.loads(x) for x in Path('data/benchmark/items.jsonl').read_text(encoding='utf-8').splitlines()]}\nD=[a for a in A if Q[a['item_id']]['type']=='diagnosis']; F=[a for a in A if Q[a['item_id']]['type']=='finding']\nfor a in D[26:38]+F[24:85]: print(a['item_id'],'E:',a['evidence'],'M:',a['masked'])\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Read-only public frozen-text/evidence extraction completed; full coverage assembled through question batches and targeted rereads.",
+      "output_truncated": false,
+      "stdout_characters": 11559
+    },
+    {
+      "sequence": 24,
+      "command": "@'\nfrom pathlib import Path\nimport json, collections, hashlib\nB=Path('data/benchmark'); A=[json.loads(x) for x in (B/'audits/first_set.jsonl').read_text(encoding='utf-8').splitlines()]; Q={q['item_id']:q for q in [json.loads(x) for x in (B/'items.jsonl').read_text(encoding='utf-8').splitlines()]}\ninput_present=0; input_match=0; input_exceptions=[]; provenance=[]\nfor a in A:\n r=a['blind_reviews'][-1]; inp=r.get('input_sha256')\n if inp:\n  input_present+=1; seq=inp if isinstance(inp,list) else [inp]\n  if seq==[i['output_sha256'] for i in a['images']]: input_match+=1\n  else: input_exceptions.append({'id':a['item_id'],'input':inp,'images':[i['output_sha256'] for i in a['images']]})\n if Q[a['item_id']]['type']=='diagnosis':\n  d={k:v for k,v in a.items() if k in ['clinical_findings_provenance','findings_sources','findings_provenance','field_provenance','text_provenance','field_evidence']}\n  provenance.append({'id':a['item_id'],'keys':list(d)})\nprint('BINDING',json.dumps({'latest_image_hash_present':input_present,'latest_hash_exactly_equals_current_ordered_image_hashes':input_match,'exceptions':input_exceptions,'all_historical_review_rows':sum(len(a['blind_reviews']) for a in A)},ensure_ascii=False))\nprint('DIAG_PROVENANCE',json.dumps(provenance,ensure_ascii=False))\nfor a in A:\n if a['case_idx'] in [846,1087,1163,1344,1388,1399,1464,1660,1663,1665,1676,1737,1749]:\n  print('TARGET',a['item_id'],json.dumps({k:v for k,v in a.items() if k in ['evidence','blind_reviews','revision_reason','adjudication','field_provenance','clinical_findings_provenance','findings_sources']},ensure_ascii=False,separators=(',',':')))\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "333 historical review rows; 231 latest input hashes present, 230 equal complete ordered image list, one 1737 scalar covers first image only; all 131 diagnosis items have provenance fields; selected dispute records read.",
+      "output_truncated": false,
+      "stdout_characters": 19509
+    },
+    {
+      "sequence": 25,
+      "command": "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Content -LiteralPath .tmp/v6_build/reviews/1737.json -Raw -Encoding UTF8; Get-ChildItem -LiteralPath .tmp/v6_build/blind_packets/c444b0a9fc524a6d -File | Select-Object Name,Length | ConvertTo-Json; Get-Content -LiteralPath .tmp/v6_build/blind_packets/c444b0a9fc524a6d/blind_review.json -Raw -Encoding UTF8",
+      "exit_code": 0,
+      "result": "Read authorized deidentified case-1737 review and safe historical review; final record explicitly states both images opened.",
+      "output_truncated": false,
+      "stdout_characters": 8675
+    },
+    {
+      "sequence": 26,
+      "command": "@'\nfrom pathlib import Path\nimport json,hashlib\np=Path('.tmp/v6_build/blind_packets/c444b0a9fc524a6d'); q=json.loads((p/'question.json').read_text(encoding='utf-8')); print('PACK_QUESTION',json.dumps(q,ensure_ascii=False)); items=[json.loads(s) for s in Path('data/benchmark/items.jsonl').read_text(encoding='utf-8').splitlines()]; item=next(x for x in items if x['item_id']=='v6-1737'); review=json.loads(Path('.tmp/v6_build/reviews/1737.json').read_text(encoding='utf-8'))['blind_reviews'][-1]\nprint('PACK_DIGESTS',json.dumps({x.name:hashlib.sha256(x.read_bytes()).hexdigest() for x in p.iterdir() if x.is_file()},ensure_ascii=False)); print('FINAL_QUESTION_EQUAL',{k:q.get(k)==item[k] for k in ['stem','options']}); print('REVIEW_RECORD_HASH_EQUAL',hashlib.sha256((p/'blind_review.json').read_bytes()).hexdigest()==review['record_sha256']); print('ORDERED_IMAGE_HASHES_EQUAL',[hashlib.sha256((p/f'view_{n+1}.png').read_bytes()).hexdigest() for n in range(2)]==review['input_image_sha256']); print('CURRENT_IMAGE_HASHES_EQUAL',[hashlib.sha256((Path('data/benchmark')/im).read_bytes()).hexdigest() for im in item['images']]==review['input_image_sha256'])\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Safe packet stem/options exactly equal final item; both packet image hashes equal ordered current-image hashes and historical array; review-record SHA-256 matched.",
+      "output_truncated": false,
+      "stdout_characters": 1011
+    },
+    {
+      "sequence": 27,
+      "command": "@'\nfrom pathlib import Path\nimport hashlib,json,collections,datetime\nB=Path('data/benchmark'); paths=['items.jsonl','sources.jsonl','audits/first_set.jsonl','audits/review_scope.json','audits/g1_unchanged.json']; out={'timestamp_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'hashes':{str(B/p).replace('\\\\','/'):hashlib.sha256((B/p).read_bytes()).hexdigest() for p in paths}}\nI=[json.loads(s) for s in (B/'items.jsonl').read_text(encoding='utf-8').splitlines()]; S=[json.loads(s) for s in (B/'sources.jsonl').read_text(encoding='utf-8').splitlines()]; A=[json.loads(s) for s in (B/'audits/first_set.jsonl').read_text(encoding='utf-8').splitlines()]\nout['structure']={'items':len(I),'source_records':len(S),'audit_records':len(A),'unique_source_case_idx':len({i['source_case_idx'] for i in I}),'unique_source_urls':len({i['source_url'] for i in I}),'original_sources':sum(s['text_source']=='original' for s in S),'gold_options':sum(len(i['correct_ids']) for i in I),'distractor_options':sum(5-len(i['correct_ids']) for i in I),'correct_option_verbatim_in_stem':[i['item_id'] for i in I if any(i['options'][k] in i['stem'] for k in i['correct_ids'])],'correct_option_verbatim_in_findings':[i['item_id'] for i in I if any(i['options'][k] in i.get('clinical_findings','') for k in i['correct_ids'])]}\nprint(json.dumps(out,ensure_ascii=False))\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -",
+      "exit_code": 0,
+      "result": "Final frozen hashes and 256 unique cases/URLs confirmed; all 256 sources original; 326 correct options/954 distractors; no full correct-option string occurs verbatim in any base stem or findings.",
+      "output_truncated": false,
+      "stdout_characters": 883
+    },
+    {
+      "sequence": 28,
+      "command": "New-Item -ItemType Directory -Path '.tmp/v6_build/gates/final_work/final_001' -Force | Out-Null",
+      "exit_code": 0,
+      "result": "Created only the explicitly authorized report directory."
+    }
+  ],
+  "report_validation": {"command":"@'\nfrom pathlib import Path\nimport json,hashlib\np=Path('.tmp/v6_build/gates/final_work/final_001/independent_first_set.json'); r=json.loads(p.read_text(encoding='utf-8')); assert r['executor']['agent_id']=='/root/final_first_set'; assert r['expert_adjudicated'] is False; assert r['coverage']['items']==256; assert len(r['coverage']['formal_images_actually_viewed'])==4; assert r['conclusion']['new_first_set_content_blockers']==0\nfor f,h in r['frozen_file_hashes'].items(): assert hashlib.sha256(Path(f).read_bytes()).hexdigest()==h,f\nprint(json.dumps({'status':'report_json_validated','frozen_file_hashes_still_equal':True,'items':256,'actual_visual_images':4,'findings':len(r['findings']),'command_records':len(r['commands']),'report_bytes':p.stat().st_size},ensure_ascii=False))\n'@ | .tmp/v6_build/venv/Scripts/python.exe -X utf8 -","exit_code":0,"result":{"status":"report_json_validated","frozen_file_hashes_still_equal":true,"items":256,"actual_visual_images":4,"findings":4,"command_records":28,"report_bytes":44729}},
+  "limitations": [
+    "Final-stage reviewer saw gold/source audit evidence; this is not blinded.",
+    "Only four formal images were actually viewed. 257 formal images were hash-checked without new visual interpretation.",
+    "No raw patient webpage/report/image material read. Only specifically authorized deidentified case-1737 safe evidence was inspected in .tmp. Its references to originals were treated as metadata, not followed.",
+    "No outside medical lookup, original-source re-fetch, model evaluation, clinical expert adjudication or measurement of image gain.",
+    "Underlying diagnosis correctness and all 954 distractor rationales are not independently clinically re-established by checking records. Absence of a newly established blocker is bounded by existing medical evidence and this review method.",
+    "Provenance fields do not independently prove that all findings were authored without knowledge of gold. Selected provenance details and all objective text were reviewed; source chronology was not independently rebuilt.",
+    "Public archive omissions and nonuniform early records remain; no identities or hashes were fabricated.",
+    "Parent may correct documentation/add a trace supplement after this observation. This report records the observed issue without claiming the repair was already independently revalidated.",
+    "No Git operation, external transmission, secrets access, raw-patient-material access or other repository mutation was performed."
+  ]
+}

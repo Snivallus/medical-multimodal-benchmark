@@ -1,3 +1,5 @@
+> 当前 v6 的本地 GPU 启动入口已停用，执行 `run_vlm_eval.py` 会立即退出，不启动模型。下文仅为历史 v5 说明，命令和计数均不适用于 v6；历史实现可由 `benchmark-v5` 取回。v6 尚未正式评测，当前入口与状态见仓库 README。
+
 # 本地 GPU VLM 评测
 
 `run_vlm_eval.py` 用 vLLM 在本机 GPU 上启动一个或多个小型 VLM, 再对当前 v5

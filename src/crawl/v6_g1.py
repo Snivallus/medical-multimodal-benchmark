@@ -89,9 +89,56 @@ def checked_candidates():
     return candidates, paths, stats
 
 
+def check_duplicate_links(reviews, decisions):
+    """A confirmed cross-post must stay excluded even if its URL and file hash are unique."""
+    expected = {}
+    for decision in decisions:
+        alias, retained = decision["duplicate"], decision["retained"]
+        require(alias != retained and alias not in expected and decision["evidence"].strip(),
+                "Invalid duplicate decision")
+        require(reviews.get(retained, {}).get("state") == "candidate",
+                f"Missing retained source {retained}")
+        row = reviews.get(alias, {})
+        require(row.get("state") == "excluded" and row.get("reason") == "duplicate_source"
+                and row.get("duplicate_of") == retained and row.get("supplementary_qualified") is False,
+                f"Duplicate disposition mismatch {alias}")
+        expected[alias] = retained
+    require({i: r.get("duplicate_of") for i, r in reviews.items()
+             if r.get("reason") == "duplicate_source" or "duplicate_of" in r} == expected,
+            "Missing duplicate decision")
+
+
+def private_ledger():
+    # This local ledger includes private mappings. Public export must apply Q13.2.
+    ledger = []
+    reviews = {r["case_idx"]: r for r in map(json.loads,
+               (p.read_bytes() for p in (WORK/"reviews").glob("*.json")))}
+    evidence = WORK/"gates/g1_fast/duplicate_resolution.json"
+    check_duplicate_links(reviews, json.loads(evidence.read_bytes())["decisions"] if evidence.exists() else [])
+    admin = {r["case_idx"]: r for r in map(json.loads, (WORK/"scope_ledger.jsonl").read_bytes().splitlines())}
+    for r in map(json.loads, (WORK/"intake/cases.jsonl").read_bytes().splitlines()):
+        idx = r["case_idx"]
+        if idx in reviews:
+            review = reviews[idx]
+            entry = dict(case_idx=idx, source_url=r["url"], state=review["state"],
+                         reason=review.get("reason"), medically_reviewed=True)
+            if review.get("reason") == "duplicate_source":
+                entry.update(duplicate_of=review["duplicate_of"], supplementary_qualified=False)
+        elif idx in admin:
+            entry = admin[idx]
+        else:
+            require(r["state"] == "excluded", "Missing source disposition")
+            entry = dict(case_idx=idx, source_url=r["url"], state="legacy_quality_limited_removed",
+                         reason=r["reason"], medically_reviewed=False)
+        ledger.append(entry)
+    require(len(ledger) == len({r["case_idx"] for r in ledger}) == 2395, "Ledger does not close")
+    return ledger
+
+
 def freeze():
     candidates, paths, stats = checked_candidates()
     require(not (SNAPSHOT/"MANIFEST.json").exists(), "Snapshot already frozen, verify or reopen explicitly")
+    ledger = private_ledger()
     SNAPSHOT.mkdir(parents=True, exist_ok=True)
     items, sources = [], []
     for r in candidates:
@@ -105,25 +152,6 @@ def freeze():
     for name, rows in [("items.jsonl", items), ("sources.jsonl", sources),
                        ("private_reviews.jsonl", candidates)]:
         (SNAPSHOT/name).write_bytes(rows_bytes(rows))
-    # This local ledger includes private mappings. Public export must apply Q13.2.
-    ledger = []
-    reviews = {r["case_idx"]: r for r in map(json.loads,
-               (p.read_bytes() for p in (WORK/"reviews").glob("*.json")))}
-    admin = {r["case_idx"]: r for r in map(json.loads, (WORK/"scope_ledger.jsonl").read_bytes().splitlines())}
-    for r in map(json.loads, (WORK/"intake/cases.jsonl").read_bytes().splitlines()):
-        idx = r["case_idx"]
-        if idx in reviews:
-            review = reviews[idx]
-            entry = dict(case_idx=idx, source_url=r["url"], state=review["state"],
-                         reason=review.get("reason"), medically_reviewed=True)
-        elif idx in admin:
-            entry = admin[idx]
-        else:
-            require(r["state"] == "excluded", "Missing source disposition")
-            entry = dict(case_idx=idx, source_url=r["url"], state="legacy_quality_limited_removed",
-                         reason=r["reason"], medically_reviewed=False)
-        ledger.append(entry)
-    require(len(ledger) == len({r["case_idx"] for r in ledger}) == 2395, "Ledger does not close")
     (SNAPSHOT/"private_ledger.jsonl").write_bytes(rows_bytes(ledger))
     for relative, expected in paths.items():
         target = SNAPSHOT/relative
@@ -156,6 +184,10 @@ def verify():
         require(path.is_relative_to(SNAPSHOT.resolve()) and sha(path) == expected,
                 "Frozen snapshot changed")
     frozen = list(map(json.loads, (SNAPSHOT/"items.jsonl").read_bytes().splitlines()))
+    require((SNAPSHOT/"private_ledger.jsonl").read_bytes() == rows_bytes(private_ledger()),
+            "Frozen source dispositions differ from live reviews")
+    require((SNAPSHOT/"private_reviews.jsonl").read_bytes() == rows_bytes(candidates),
+            "Frozen reviews differ from live reviews")
     require(len(frozen) == len(candidates) == 256, "Snapshot item count")
     for item, review in zip(frozen, candidates, strict=True):
         expected = dict(review["item"], images=[im["file"] for im in review["images"]
@@ -188,11 +220,14 @@ def close():
                 "Historical progress changed")
         (fast/"record_audit.json").write_text(json.dumps(audit, ensure_ascii=False, indent=2),
                                              encoding="utf8")
+    selected = {row["case_idx"] for row in audit["rows"]}
+    historical = json.loads((fast/"prior_review_progress.json").read_bytes())
+    completed = selected.intersection(historical["completed_selected"])
     completion = dict(stage="g1_review", status="passed", actor="autonomous_agent",
                       completed_at=datetime.now(timezone.utc).isoformat(),
                       policy="Owner requested focused closeout on 2026-12-18",
                       candidate_records=256, full_repeated_review_completed=False,
-                      preexisting_second_pass_completed=109, known_revisions_synced=[1169,1179,1180],
+                      preexisting_second_pass_completed=len(completed), known_revisions_synced=[1169,1179,1180],
                       unresolved=[], expert_adjudicated=False, next_stage="g2",
                       snapshot_manifest_sha256=sha(SNAPSHOT/"MANIFEST.json"))
     (fast/"completion.json").write_text(json.dumps(completion, ensure_ascii=False, indent=2), encoding="utf8")
@@ -215,6 +250,10 @@ def close():
             "manifest": [rel(SNAPSHOT/"MANIFEST.json")],
             "audit": [rel(fast/"completion.json"), rel(fast/"record_audit.json")],
             "structure": [rel(fast/"structure.json"), rel(fast/"validation.json")]}}
+    if (fast/"duplicate_resolution.json").exists():
+        resolution = rel(fast/"duplicate_resolution.json")
+        evidence["g1_review"]["duplicates"].append(resolution)
+        evidence["g1"]["audit"].append(resolution)
     for stage in ("g1_review", "g1"):
         receipt = dict(stage=stage, status="passed", actor="autonomous_agent",
                        unresolved=[], basis=runner.g1_basis(), files=files,

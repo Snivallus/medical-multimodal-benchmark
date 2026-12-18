@@ -1,0 +1,43 @@
+{
+  "actor": "autonomous_agent",
+  "basis": [
+    "All 32 sealed batch packages and G1 receipts/snapshot verified mechanically.",
+    "All 74 safe inputs match their existing isolated reviews and final image hashes; all 34 groups retain byte-identical text/claim and distinct images.",
+    "Primary agent read all 35 safe claims, clinical texts, anatomical/modality fields and existing comparability/shortcut reasons; independent aggregate reviewer separately checked these materials without new pixel review.",
+    "No exact or identified substantive task repetition, cross-group tracked source sharing or demonstrated safe-text/metadata field leak found within this scope.",
+    "No fixed task count, label balance, three-record group or complete-first-set-coverage quota applies. Current tranche may support mechanism development; selection coverage alone does not establish adequacy."
+  ],
+  "before_g2": [
+    "Safe loader and anonymized presentation must hide IDs, provenance, group membership, order cues, audit and gold fields; no cross-record conversational context.",
+    "Use simulated predictions for mechanisms only; implement all planned metrics, manifests, retries, resume, repeat/bootstrap and sensitivity checks.",
+    "Integrate a unique official v6 directory and de-identified public audits, preserve G1 frozen-byte proof and historical recovery.",
+    "Run all required final data/code/privacy/content tests. Then G2 acceptance; final review follows separately.",
+    "If later concrete content/shortcut concern needs revision or targeted addition, reopen the affected construction task and re-review changed inputs. A G1 issue invalidates g1_review and g1 and requires repair before dependent work."
+  ],
+  "construction_decision": "provisionally_close_current_tranche_for_simulation_and_integration_preparation",
+  "contrast_groups": 34,
+  "expert_adjudicated": false,
+  "final_passed": false,
+  "formal_model_evaluation_started": false,
+  "g1_changed": false,
+  "g2_passed": false,
+  "independent_aggregate_reviews": 1,
+  "new_item_blind_reviews": 0,
+  "new_medical_pixel_reviews": 0,
+  "new_records": 0,
+  "next_bounded_unit": "Inspect current evaluation code, implement one coherent synthetic-tested mechanism unit beginning with safe single-record input and run/resume isolation; preserve current tranche and G1. Continue default 3 repeats, 10000 bootstrap, error handling, group/reuse summaries and official integration in bounded units; no formal model calls.",
+  "not_reviewed_budget_reviewed": 0,
+  "records": 74,
+  "reserved_reviewed": 0,
+  "retained_limits": [
+    "Native dimensions, photographed/digital style, plane, field, layout, noise, markers and background correlate with labels in some groups. No statistical style robustness or full absence of learnable shortcuts established.",
+    "Information-insufficient class has four records; broad clinical/diagnostic representativeness and per-class stability unestablished. Musculoskeletal coarse morphology and implants are prominent.",
+    "Independent aggregate reviewer did not inspect pixels, safe packet bytes, original blind reviews or snapshot. Mechanical packet-byte/provenance checks were performed by primary agent script, not independently re-certified.",
+    "Source ID/order correlations are strong but fields are outside safe packets; evaluation loader/presentation isolation is still required.",
+    "Existing batch_001 reduced-preview review limitation remains. No new medical opinion or expert signature is implied.",
+    "No cross-group sharing among tracked case keys does not prove independence of latent identities, hospitals or acquisition styles."
+  ],
+  "standalone_records": 1,
+  "unit_status": "aggregate_coverage_audit_complete",
+  "validation_correction": "Initial --verify compared integer Counter keys with JSON string keys. Canonical JSON comparison fixed; failure retained in validation.json; all three commands return 0 in validation_retry.json. No coverage artifact, prior batch or G1 changes."
+}

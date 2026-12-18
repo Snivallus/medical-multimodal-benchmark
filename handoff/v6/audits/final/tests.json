@@ -1,0 +1,280 @@
+{
+  "executable": ".tmp/v6_build/venv/Scripts/python.exe -X utf8",
+  "passed_commands": [
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "src/cfff_eval/freeze_data.py",
+        "--verify"
+      ],
+      "exit_code": 0,
+      "stdout": "{\"files\":278,\"sha256\":\"c0f04bbe75ce1ece1b84fb291dc1266a20956cbdea620a962cc468897316a4da\",\"status\":\"manifest_verified\"}\n",
+      "stderr": "",
+      "seconds": 0.643,
+      "completed_at": "2026-12-18T15:14:05.271657+00:00",
+      "local_evidence_file": "validation_repair_final.json"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "src/cfff_eval/check_conflict_pairs.py"
+      ],
+      "exit_code": 0,
+      "stdout": "{\"conflicts\":74,\"dataset_version\":\"v6\",\"dispositions\":2395,\"expert_adjudicated\":false,\"g1_copied_files\":263,\"groups\":34,\"images\":261,\"items\":256,\"labels\":{\"信息不足\":4,\"反驳\":32,\"支持\":38},\"manifest_sha256\":\"c0f04bbe75ce1ece1b84fb291dc1266a20956cbdea620a962cc468897316a4da\",\"model_evaluation_run\":false,\"privacy_exclusions\":1,\"source_url_coverage\":1.0,\"standalone\":1,\"status\":\"public_v6_verified\"}\n",
+      "stderr": "",
+      "seconds": 26.256,
+      "completed_at": "2026-12-18T15:14:31.529611+00:00",
+      "local_evidence_file": "validation_repair_final.json"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "src.crawl.v6_g1",
+        "--verify"
+      ],
+      "exit_code": 0,
+      "stdout": "{\"status\": \"snapshot_verified\", \"items\": 256, \"images\": 261, \"stats\": {\"total\": 2395, \"fixed_exclusion\": 7, \"candidate\": 256, \"excluded\": 154, \"not_reviewed_budget\": 1709, \"reserved_for_second_set\": 269, \"target_cases\": 256, \"cases_to_target\": 0, \"pending\": 0, \"pending_images\": 0, \"next_case\": null}}\n",
+      "stderr": "",
+      "seconds": 12.697,
+      "completed_at": "2026-12-18T15:14:44.228157+00:00",
+      "local_evidence_file": "validation_repair_final.json"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "src/cfff_eval",
+        "-p",
+        "test*.py"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "...........................................................................................................................................................\n----------------------------------------------------------------------\nRan 155 tests in 67.064s\n\nOK\n",
+      "seconds": 67.56,
+      "completed_at": "2026-12-18T15:15:51.789575+00:00",
+      "local_evidence_file": "validation_repair_final.json"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "compileall",
+        "-q",
+        "src"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.19,
+      "completed_at": "2026-12-18T15:15:51.980986+00:00",
+      "local_evidence_file": "validation_repair_final.json"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "src/cfff_eval/freeze_data.py",
+        "--verify"
+      ],
+      "exit_code": 0,
+      "stdout": "{\"files\":278,\"sha256\":\"1fa06a321f8e3c045f75231800897c7f313f52e35e99129ac4414aa5bf15f3ec\",\"status\":\"manifest_verified\"}\n",
+      "stderr": "",
+      "seconds": 0.634,
+      "completed_at": "2026-12-18T15:20:00.905823+00:00",
+      "local_evidence_file": "validation_published.json"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "src/cfff_eval/check_conflict_pairs.py"
+      ],
+      "exit_code": 0,
+      "stdout": "{\"conflicts\":74,\"dataset_version\":\"v6\",\"dispositions\":2395,\"expert_adjudicated\":false,\"g1_copied_files\":263,\"groups\":34,\"images\":261,\"items\":256,\"labels\":{\"信息不足\":4,\"反驳\":32,\"支持\":38},\"manifest_sha256\":\"1fa06a321f8e3c045f75231800897c7f313f52e35e99129ac4414aa5bf15f3ec\",\"model_evaluation_run\":false,\"privacy_exclusions\":1,\"source_url_coverage\":1.0,\"standalone\":1,\"status\":\"public_v6_verified\"}\n",
+      "stderr": "",
+      "seconds": 30.258,
+      "completed_at": "2026-12-18T15:20:31.165307+00:00",
+      "local_evidence_file": "validation_published.json"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "src.crawl.v6_g1",
+        "--verify"
+      ],
+      "exit_code": 0,
+      "stdout": "{\"status\": \"snapshot_verified\", \"items\": 256, \"images\": 261, \"stats\": {\"total\": 2395, \"fixed_exclusion\": 7, \"candidate\": 256, \"excluded\": 154, \"not_reviewed_budget\": 1709, \"reserved_for_second_set\": 269, \"target_cases\": 256, \"cases_to_target\": 0, \"pending\": 0, \"pending_images\": 0, \"next_case\": null}}\n",
+      "stderr": "",
+      "seconds": 12.897,
+      "completed_at": "2026-12-18T15:20:44.063796+00:00",
+      "local_evidence_file": "validation_published.json"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "unittest",
+        "src.cfff_eval.test_data_snapshot"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "....\n----------------------------------------------------------------------\nRan 4 tests in 30.587s\n\nOK\n",
+      "seconds": 30.864,
+      "local_evidence_file": "validation_published_snapshot.json"
+    },
+    {
+      "command": [
+        ".tmp/v6_build/venv/Scripts/python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "src/crawl",
+        "-p",
+        "test_v6*.py"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "...........................\n----------------------------------------------------------------------\nRan 27 tests in 0.740s\n\nOK\n",
+      "execution_context": "require_escalated; external exec tool result 60a234 captured verbatim",
+      "reason": "same command retried outside sandbox after TemporaryDirectory access failures; no source changes",
+      "local_evidence_file": "validation_crawl_retry.json"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "unittest",
+        "src.cfff_eval.test_v6_offline.OfflineTests.test_saved_report_reopens_deep_run_without_changing_results"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ".\n----------------------------------------------------------------------\nRan 1 test in 0.816s\n\nOK\n",
+      "seconds": 1.461,
+      "local_evidence_file": "regression_passed.json"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "unittest",
+        "src.cfff_eval.test_v6_offline"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "....................\n----------------------------------------------------------------------\nRan 20 tests in 18.168s\n\nOK\n",
+      "seconds": 18.898,
+      "local_evidence_file": "repair_targeted.json"
+    }
+  ],
+  "retained_failures": [
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "src/crawl",
+        "-p",
+        "test_v6*.py"
+      ],
+      "exit_code": 1,
+      "stderr_summary": "(_os.chmod, path, 0o700)\n    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Python314\\Lib\\tempfile.py\", line 272, in _dont_follow_symlinks\n    func(path, *args, follow_symlinks=False)\n    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nPermissionError: [WinError 5] 拒绝访问。: 'D:\\\\another\\\\Reg2_deformableregFFD\\\\Reg2_deformableregFFD\\\\medical-multimodal-benchmark\\\\.tmp\\\\tmp7fotr8f6'\n\n----------------------------------------------------------------------\nRan 27 tests in 0.096s\n\nFAILED (errors=33)\n",
+      "complete_local_log": "validation_initial.json",
+      "log_sha256": "86e317ffb9301e9a3398d061d16d5962642dbed791d34f6939f2eaded77c9dc6"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "unittest",
+        "src.cfff_eval.test_v6_offline.OfflineTests.test_saved_report_reopens_deep_run_without_changing_results"
+      ],
+      "exit_code": 1,
+      "stderr_summary": "ut-of-root frozen artifact\")\n    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\src\\cfff_eval\\v6_runtime.py\", line 72, in require\n    raise IntegrityError(message)\nsrc.cfff_eval.v6_runtime.IntegrityError: Missing or out-of-root frozen artifact\n\n----------------------------------------------------------------------\nRan 1 test in 0.637s\n\nFAILED (errors=1)\n",
+      "complete_local_log": "regression_before.json",
+      "log_sha256": "9441c388e1624bd96c43a8b1d467f44256e961139789b17b79169c0d27ceb7ad"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "unittest",
+        "src.cfff_eval.test_v6_offline.OfflineTests.test_saved_report_reopens_deep_run_without_changing_results"
+      ],
+      "exit_code": 1,
+      "stderr_summary": "saved_report_reopens_deep_run_without_changing_results\n    self.assertEqual(json.loads(stdout.getvalue()), report)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'analysis_identity_sha256': '5ebd9565c16f1[36373 chars]True} != {'schema': 'v6-saved-report-1', 'dataset_ve[36349 chars]'1'}}\nDiff is 129943 characters long. Set self.maxDiff to None to see it.\n\n----------------------------------------------------------------------\nRan 1 test in 0.780s\n\nFAILED (failures=1)\n",
+      "complete_local_log": "regression_after.json",
+      "log_sha256": "422479a43a8d7dc5958026c7915338b1aa18d156b7caaa715408ed846a53d285"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "unittest",
+        "src.cfff_eval.test_v6_offline.OfflineTests.test_saved_report_reopens_deep_run_without_changing_results"
+      ],
+      "exit_code": 1,
+      "stderr_summary": "ceback (most recent call last):\n  File \"D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\src\\cfff_eval\\test_v6_offline.py\", line 218, in test_saved_report_reopens_deep_run_without_changing_results\n    self.assertEqual(report[\"analysis\"][\"point_report\"], original[\"analysis\"][\"point_report\"])\n                     ~~~~~~^^^^^^^^^^^^\nKeyError: 'analysis'\n\n----------------------------------------------------------------------\nRan 1 test in 0.727s\n\nFAILED (errors=1)\n",
+      "complete_local_log": "regression_final.json",
+      "log_sha256": "f379d7384af1633da7ee69a047af9327d0a5ae6f2ea53e602c46cbeffc963a28"
+    },
+    {
+      "command": [
+        "D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\.tmp\\v6_build\\venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "src/cfff_eval",
+        "-p",
+        "test*.py"
+      ],
+      "exit_code": 1,
+      "stderr_summary": "w_file) == digest, \"Frozen dataset artifact changed\")\n    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\another\\Reg2_deformableregFFD\\Reg2_deformableregFFD\\medical-multimodal-benchmark\\src\\cfff_eval\\v6_runtime.py\", line 72, in require\n    raise IntegrityError(message)\nsrc.cfff_eval.v6_runtime.IntegrityError: Frozen dataset artifact changed\n\n----------------------------------------------------------------------\nRan 151 tests in 41.657s\n\nFAILED (errors=1)\n",
+      "complete_local_log": "validation_repaired_full.json",
+      "log_sha256": "81f4e7707ecf94c64a733d6aa4e8ebc84b6541705d7498fe36dd16d89ad0d207"
+    }
+  ],
+  "raw_local_logs_retained": true,
+  "formal_model_evaluation_started": false,
+  "expert_adjudicated": false
+}
