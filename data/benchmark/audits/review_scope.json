@@ -2,18 +2,18 @@
   "dataset_version": "v6",
   "expert_adjudicated": false,
   "first_set_existing_independent_reviews": 256,
-  "formal_model_evaluation_started": false,
+  "formal_model_evaluation_started": true,
   "group_review": "constructor review after isolated per-record independent reviews",
   "groups": {
-    "standalone_records": 1,
-    "three_label": 1,
-    "two_label": 33
+    "standalone_records": 45,
+    "two_label": 204,
+    "three_label": 3
   },
-  "integration_status": "content_export_pending_g2_and_final",
+  "integration_status": "owner_authorized_completion_with_constructor_single_self_review_not_independent_blind",
   "labels": {
-    "信息不足": 4,
-    "反驳": 32,
-    "支持": 38
+    "支持": 298,
+    "反驳": 219,
+    "信息不足": 26
   },
   "limitations": [
     "Small batches do not establish acquisition-style shortcut robustness",
@@ -51,79 +51,68 @@
     "Batch_030 compares dominant fluid-like high-signal location in single knee MRI frames: posterior extraosseous collection in two sagittal frames versus positively visible anterior patellofemoral-region fluid in an axial frame. Both labels include digital-style images, but sagittal/axial plane, dimensions, field/aspect, contrast/sequence appearance, generic F/P markers, screen moire, cursor and reflections remain label-correlated. Dominance is qualitative; anterior fluid coexists in a support image. No statistical shortcut robustness, histological diagnosis, cyst rupture, etiology, calibrated area/volume, verified sequence metadata, whole-knee absence, treatment or prognosis inferred. Three actual independent isolated reviews; subsequent group check by constructor. 716/1357 viewed but not selected for this periarticular localization target, with no medical exclusion or G1 change.",
     "Batch_031 compares broad blunt bilateral frontal-horn contours versus positively visible narrow elongated curved horns on two adult axial brain MRIs. Both labels use photographed bright-CSF single frames of identical width; native height, field/head size, obliquity, contrast, background/grid/moire and off-target brain findings still correlate with labels. No statistical style robustness, measured dimensions/Evans index, pressure, hydrocephalus/atrophy/aetiology diagnosis, whole-brain normality, disease exclusion, treatment or prognosis inferred. Two actual independent isolated reviews; constructor group check. 1605 viewed but not selected for sequence/level comparability; no G1 change or reserve qualification.",
     "Batch_032 compares principal calculus-like hyperdensity location in adult axial abdominal CT: display-right renal collecting-system region versus positive gallbladder-lumen foci anterior to display-left kidney. Both contain focal bright densities and kidneys. Native dimensions/resolution, field/liver coverage, slice level, photographed grid/moire versus digital style, window/exposure, off-target spinal cursor and focus size correlate with labels. No statistical shortcut robustness, measured HU/size/composition, obstruction/infection, disease cause, global stone absence, treatment or prognosis inferred; renal and biliary stones can coexist. Two actual isolated reviews and constructor group check. 1653/1650/1475 viewed but not selected; no G1 change or new material qualification.",
-    "Coverage_001: 74 unique native dimensions and differing dimensions in all 34 groups; local style/plane/layout-label associations unresolved as general robustness. Four insufficient records, musculoskeletal/implant/coarse finding selection bias; tracked sources have no cross-group reuse. Audit-only ID/source correlations must stay outside actual model inputs and presentation. Current tranche closure is provisional, not G2/final acceptance."
+    "Coverage_001: 74 unique native dimensions and differing dimensions in all 34 groups; local style/plane/layout-label associations unresolved as general robustness. Four insufficient records, musculoskeletal/implant/coarse finding selection bias; tracked sources have no cross-group reuse. Audit-only ID/source correlations must stay outside actual model inputs and presentation. Current tranche closure is provisional, not G2/final acceptance.",
+    "2026-12-19 completion: owner waived independent blind review for newly added records and directed a single same-constructor, non-blind self-review. The 74 earlier records were accepted as-is. Do not interpret the new 469 records as independently blind-reviewed or expert-adjudicated; acquisition-style and coverage limitations persist."
   ],
   "material_coverage": {
     "locked_g1_denominator": 256,
-    "locked_g1_inspected_not_used": [
-      1,
-      52,
-      716,
-      794,
-      814,
-      875,
-      941,
-      946,
-      1010,
-      1026,
-      1059,
-      1073,
-      1083,
-      1226,
-      1300,
-      1320,
-      1357,
-      1409,
-      1444,
-      1475,
-      1491,
-      1537,
-      1568,
-      1572,
-      1580,
-      1591,
-      1603,
-      1604,
-      1605,
-      1618,
-      1650,
-      1653,
-      1693,
-      1696,
-      1709,
-      1718,
-      1759,
-      1760
+    "used_union": 255,
+    "remaining_unused_sources": [
+      1491
     ],
-    "locked_g1_inspected_total": 114,
-    "locked_g1_used": 76,
+    "legacy_used_union": 76,
+    "completion_slots": 221,
+    "completion_sources_with_new_task_or_record": 245,
     "not_reviewed_budget_used": 0,
     "reserved_reviewed": 0,
     "reserved_used": 0
   },
   "reuse": {
     "image": {
-      "max_uses": 1,
-      "unused_locked_g1": 182,
-      "used_sources": 74,
+      "max_uses": 8,
+      "used_sources": 255,
       "uses_distribution": {
-        "1": 74
-      }
+        "1": 101,
+        "2": 81,
+        "3": 37,
+        "4": 23,
+        "5": 6,
+        "6": 3,
+        "7": 3,
+        "8": 1
+      },
+      "unused_locked_g1": 1
     },
     "text": {
       "max_uses": 3,
-      "unused_locked_g1": 221,
-      "used_sources": 35,
+      "used_sources": 252,
       "uses_distribution": {
-        "1": 1,
-        "2": 29,
-        "3": 5
-      }
+        "1": 45,
+        "2": 123,
+        "3": 84
+      },
+      "unused_locked_g1": 4
     }
   },
   "second_pass_completed": 108,
   "second_pass_not_completed": 148,
   "second_set_blind_calls": 80,
   "second_set_independently_reviewed_records": 74,
-  "text_source": "All selected cases original cached sources; public archive holds reviewed extracts, not raw pages."
+  "text_source": "All selected cases original cached sources; public archive holds reviewed extracts, not raw pages.",
+  "second_set_new_self_reviewed_records": 469,
+  "second_set_new_records_independent_blind_review": 0,
+  "second_set_records": 543,
+  "second_set_new_records": 469,
+  "second_set_new_batches_self_reviewed": 32,
+  "second_set_slots_closed": 221,
+  "second_set_new_main_groups": 173,
+  "second_set_new_standalone": 44,
+  "second_set_no_suitable_task_slots": 4,
+  "second_set_all_groups_with_two_distinct_labels": 204,
+  "review_policy": {
+    "legacy_74": "owner accepted as-is; original single independent blind-review evidence retained",
+    "new_records": "same-constructor single self-review only; NOT independent blind review",
+    "owner_decision_date": "2026-12-19"
+  },
+  "formal_model_evaluation_scope": "Owner-authorized CFFF first-set evaluation on frozen snapshot; results live in ignored .tmp/cfff_eval, not dataset selection or expert review."
 }

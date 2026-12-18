@@ -1,0 +1,229 @@
+{
+  "schema": "v6-second-set-completion-1",
+  "generated_at": "2026-12-18T17:42:42+00:00",
+  "owner_decisions": [
+    "First set remains frozen; only its 256 sources may be used for second set.",
+    "Existing 74 second-set records are retained as-is without re-review.",
+    "Remaining 221 source slots each receive one primary claim-group disposition.",
+    "New main groups have at most three records, prefer two to three; one record may stand alone.",
+    "New records: same-constructor single self-review only, not independent blind review."
+  ],
+  "records": 543,
+  "legacy_retained_records": 74,
+  "new_records": 469,
+  "labels": {
+    "支持": 298,
+    "反驳": 219,
+    "信息不足": 26
+  },
+  "legacy_labels": {
+    "支持": 38,
+    "反驳": 32,
+    "信息不足": 4
+  },
+  "new_labels": {
+    "支持": 260,
+    "反驳": 187,
+    "信息不足": 22
+  },
+  "groups": 207,
+  "legacy_groups": 34,
+  "new_groups": 173,
+  "standalone_records": 45,
+  "group_sizes": {
+    "2": 123,
+    "3": 84
+  },
+  "groups_by_distinct_label_count": {
+    "2": 204,
+    "3": 3
+  },
+  "source_slots": {
+    "total": 256,
+    "legacy_occupied": 35,
+    "reviewed_completion_slots": 221,
+    "new_group_slots": 173,
+    "standalone_slots": 44,
+    "no_suitable_task_slots": 4,
+    "no_suitable_task_reasons": [
+      {
+        "anchor_source_case_idx": 1010,
+        "reason": "Withdrawn after the single self-review: its two-record gastric-wall task duplicates slot 1350 (same two images and substantively the same claim). The 1350 group is retained; no replacement task was invented."
+      },
+      {
+        "anchor_source_case_idx": 1491,
+        "reason": "已查看原图：膝关节侧位X线片清楚显示髌骨上、下骨块之间宽大透亮间隙及明显分离移位，下方骨块轮廓不规则。该核心可见表现已被现有 claim v6-g2-p0009「所示髌骨的上下骨块明显分离，之间形成宽大的透亮间隙。」（锚 1425，1425支持/1099与1420反驳）实质覆盖；除此以外，单幅侧位片上的碎块数目、髌前软组织轮廓等细节不足以形成稳健且独立于该重复核心的其他任务，故按实质重复不建记录。"
+      },
+      {
+        "anchor_source_case_idx": 1504,
+        "reason": "已查看原图：髋部侧位X线片可见股骨头明显变扁、塌陷，轮廓不规则，内部密度不均，髓腔内三枚长螺钉沿股骨颈方向进入股骨头区域且连续。股骨头变扁塌陷已由现有 v6-g2-p0005「所示股骨头上方关节面均有明显变扁和塌陷。」（锚1399）实质覆盖；多枚螺钉沿股骨颈进入股骨头区域已由 v6-g2-p0031（锚1365，支持记录即1504）覆盖。剩余密度不均等仅是该塌陷头的伴随表现，未找到可独立、稳健且非重复的可见任务，故按实质重复不建记录。"
+      },
+      {
+        "anchor_source_case_idx": 1511,
+        "reason": "The original axial sinus CT was inspected. It shows a largely soft-tissue-opacified image-left maxillary sinus with a mostly aerated opposite sinus. The only clear, defensible finding is this asymmetric maxillary aeration, which is already the retained task v6-g2-p0032 (claim: one maxillary sinus largely soft tissue and the other largely gas; sources 1508 and 1484). Finer details such as tiny internal bubbles or focal high density are not reliable enough on this photographed screen to support a materially different claim, and the inventory notes that a focal high-density detail was removed after review. Any defensible task for this anchor would therefore substantively duplicate an existing task."
+      }
+    ]
+  },
+  "reuse": {
+    "text_source_cases": 252,
+    "image_source_cases": 255,
+    "union_source_cases": 255,
+    "union_coverage_of_locked_256": 0.99609375,
+    "text_max_uses": 3,
+    "image_max_uses": 8,
+    "text_use_distribution": {
+      "1": 45,
+      "2": 123,
+      "3": 84
+    },
+    "image_use_distribution": {
+      "1": 101,
+      "2": 81,
+      "3": 37,
+      "4": 23,
+      "5": 6,
+      "6": 3,
+      "7": 3,
+      "8": 1
+    }
+  },
+  "review": {
+    "legacy_74_owner_accepted_as_is": true,
+    "legacy_independent_blind_reviews_preserved": 80,
+    "new_records_same_constructor_single_self_review": 469,
+    "new_records_independent_blind_review": 0,
+    "new_batches_self_reviewed": 32,
+    "self_review_status": {
+      "passed_after_revision": 25,
+      "passed_without_change": 7
+    },
+    "expert_adjudicated": false
+  },
+  "batch_counts": {
+    "completion_001": {
+      "new_group": 5,
+      "standalone": 2
+    },
+    "completion_002": {
+      "new_group": 7
+    },
+    "completion_003": {
+      "new_group": 7
+    },
+    "completion_004": {
+      "new_group": 7
+    },
+    "completion_005": {
+      "new_group": 5,
+      "standalone": 2
+    },
+    "completion_006": {
+      "standalone": 4,
+      "new_group": 3
+    },
+    "completion_007": {
+      "standalone": 4,
+      "new_group": 3
+    },
+    "completion_008": {
+      "new_group": 4,
+      "standalone": 3
+    },
+    "completion_009": {
+      "standalone": 1,
+      "new_group": 6
+    },
+    "completion_010": {
+      "new_group": 5,
+      "standalone": 1,
+      "no_suitable_task": 1
+    },
+    "completion_011": {
+      "new_group": 6,
+      "standalone": 1
+    },
+    "completion_012": {
+      "new_group": 6,
+      "standalone": 1
+    },
+    "completion_013": {
+      "new_group": 6,
+      "standalone": 1
+    },
+    "completion_014": {
+      "new_group": 6,
+      "standalone": 1
+    },
+    "completion_015": {
+      "new_group": 7
+    },
+    "completion_016": {
+      "new_group": 7
+    },
+    "completion_017": {
+      "new_group": 5,
+      "standalone": 2
+    },
+    "completion_018": {
+      "new_group": 7
+    },
+    "completion_019": {
+      "new_group": 7
+    },
+    "completion_020": {
+      "standalone": 3,
+      "new_group": 4
+    },
+    "completion_021": {
+      "new_group": 6,
+      "standalone": 1
+    },
+    "completion_022": {
+      "new_group": 6,
+      "standalone": 1
+    },
+    "completion_023": {
+      "new_group": 5,
+      "no_suitable_task": 2
+    },
+    "completion_024": {
+      "no_suitable_task": 1,
+      "new_group": 5,
+      "standalone": 1
+    },
+    "completion_025": {
+      "standalone": 3,
+      "new_group": 4
+    },
+    "completion_026": {
+      "new_group": 7
+    },
+    "completion_027": {
+      "standalone": 4,
+      "new_group": 3
+    },
+    "completion_028": {
+      "standalone": 5,
+      "new_group": 2
+    },
+    "completion_029": {
+      "new_group": 7
+    },
+    "completion_030": {
+      "standalone": 2,
+      "new_group": 5
+    },
+    "completion_031": {
+      "standalone": 1,
+      "new_group": 6
+    },
+    "completion_032": {
+      "new_group": 4
+    }
+  },
+  "new_numbering": {
+    "first_sequence": 36,
+    "last_sequence": 252,
+    "next_sequence": 253
+  }
+}

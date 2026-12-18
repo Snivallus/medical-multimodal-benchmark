@@ -164,6 +164,14 @@ class TransportTests(unittest.TestCase):
         self.assertIsInstance(tr.completion_response(envelope(model="known-version"),
                               {**MODEL, "version": "known-version"}), ex.Response)
 
+    def test_provider_response_model_alias_is_explicit_and_bound(self):
+        self.assertNotEqual(tr.adapter_identity(BASE, "max_tokens"),
+                            tr.adapter_identity(BASE, "max_tokens", accepted_response_models=("provider-alias",)))
+        raw = envelope(model="provider-alias")
+        with self.assertRaises(tr.ServiceError):
+            tr.completion_response(raw, MODEL)
+        self.assertIsInstance(tr.completion_response(raw, MODEL, ("provider-alias",)), ex.Response)
+
     def test_cleanup_failure_preserves_response_or_classified_error(self):
         for outcome in ((200, envelope()), (401, b"SENSITIVE")):
             connection, requests, _ = self.fake_connection([outcome])

@@ -40,7 +40,7 @@ def validate_binding(dataset, spec, transport_identity):
 
 def run(root, dataset, spec, transport, *, management,
         samples=uncertainty.DEFAULT_SAMPLES, seed=uncertainty.DEFAULT_SEED,
-        should_stop=lambda: False, pause=time.sleep):
+        should_stop=lambda: False, pause=time.sleep, continue_on_service_error=False):
     """Serial production scheduling using the same locks/parser/store/scorer.
 
     Separate from execute_simulated to keep its offline-only endpoint invariant.
@@ -81,6 +81,8 @@ def run(root, dataset, spec, transport, *, management,
                         # Count every attempted call, even when retrying automatically
                         # would be inappropriate. Resume keeps this failure history.
                         store.record(repeat, key, "technical_error")
+                        if continue_on_service_error:
+                            break
                         raise
                     status, prediction = ex.parse_response(response, tasks[key].task)
                     store.record(repeat, key, status, prediction)
@@ -126,6 +128,10 @@ def parser():
     result.add_argument("--token-parameter", choices=("max_tokens", "max_completion_tokens"), default="max_tokens")
     result.add_argument("--allow-insecure-http", action="store_true",
                         help="explicitly allow plain HTTP for a trusted CFFF endpoint (otherwise HTTPS is required)")
+    result.add_argument("--accept-response-model", action="append", default=[],
+                        help="additional provider response-model alias to accept (recorded in run identity)")
+    result.add_argument("--continue-on-service-error", action="store_true",
+                        help="record a non-retryable per-task ServiceError and continue the serial run")
     result.add_argument("--validate-only", action="store_true", help="validate inputs and identity without credentials/network")
     return result
 
@@ -147,7 +153,8 @@ def main(argv=None):
         data = ds.load_dataset(dataset_root, args.manifest_sha256, modes=modes,
                                preprocessing={"max_pixels": args.max_pixels})
         metadata = tr.adapter_identity(args.base_url, args.token_parameter,
-                                       allow_insecure_http=args.allow_insecure_http)
+                                       allow_insecure_http=args.allow_insecure_http,
+                                       accepted_response_models=tuple(args.accept_response_model))
         spec = make_spec(data, transport_identity=metadata, experiment_id=args.experiment_id,
                          model={"name": args.model, "version": args.model_version, "endpoint_id": args.endpoint_id},
                          inference={"temperature": args.temperature, "top_p": args.top_p,
@@ -166,9 +173,11 @@ def main(argv=None):
         # Credential access occurs only in the explicit execution path, after all input validation.
         transport = tr.ChatTransport(args.base_url, os.environ.get(args.api_key_env),
                                      token_parameter=args.token_parameter,
-                                     allow_insecure_http=args.allow_insecure_http)
+                                     allow_insecure_http=args.allow_insecure_http,
+                                     accepted_response_models=tuple(args.accept_response_model))
         result = run(output, data, spec, transport, management=settings,
-                     samples=args.bootstrap_samples, seed=args.bootstrap_seed, should_stop=stopped)
+                     samples=args.bootstrap_samples, seed=args.bootstrap_seed, should_stop=stopped,
+                     continue_on_service_error=args.continue_on_service_error)
         print(rt.canonical(result))
         return 0 if result["complete"] else 2
     except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError,

@@ -38,7 +38,8 @@ def endpoint(base_url, *, allow_insecure_http=False):
     return parsed.hostname, port, parsed.path.rstrip("/") + "/chat/completions"
 
 
-def adapter_identity(base_url, token_parameter, *, allow_insecure_http=False):
+def adapter_identity(base_url, token_parameter, *, allow_insecure_http=False,
+                     accepted_response_models=()):
     host, port, path = endpoint(base_url, allow_insecure_http=allow_insecure_http)
     rt.require(token_parameter in ("max_tokens", "max_completion_tokens"), "Unknown token parameter")
     dependencies = (http.client, ssl, socket)
@@ -48,6 +49,12 @@ def adapter_identity(base_url, token_parameter, *, allow_insecure_http=False):
             "dependencies": {m.__name__: rt.sha256(Path(m.__file__).read_bytes()) for m in dependencies},
             "tls": "stdlib default trust; no proxy/redirect; HTTP/1.1; serial nonstreaming",
             "response_model": "must equal declared version, or requested name when version unavailable"}
+    if accepted_response_models:
+        rt.require(isinstance(accepted_response_models, (tuple, list)) and
+                   all(isinstance(x, str) and x.strip() for x in accepted_response_models) and
+                   len(set(accepted_response_models)) == len(accepted_response_models),
+                   "Invalid accepted response model alias")
+        identity["accepted_response_models"] = sorted(accepted_response_models)
     if allow_insecure_http is True:
         identity["schema"] = "v6-plain-http-chat-1"
         identity["tls"] = "NONE: explicit plain HTTP opt-in for a local/test CFFF endpoint; no proxy/redirect"
@@ -61,7 +68,7 @@ def implementation_hashes():
             "@loaded/v6_offline.py": offline.loaded_code_hash()}
 
 
-def completion_response(raw, model):
+def completion_response(raw, model, accepted_response_models=()):
     """Validate the provider envelope; malformed envelopes remain technical.
 
     Malformed model *content* is terminal parse_error, handled by parse_response.
@@ -69,8 +76,9 @@ def completion_response(raw, model):
     """
     try:
         data = ex.strict_json(raw)
+        accepted_models = {model["version"] or model["name"], *accepted_response_models}
         rt.require(isinstance(data, dict) and "error" not in data and
-                   data.get("model") == (model["version"] or model["name"]), "Invalid response model")
+                data.get("model") in accepted_models, "Invalid response model")
         choices = data["choices"]
         rt.require(isinstance(choices, list) and len(choices) == 1, "Expected one completion")
         choice = choices[0]
@@ -99,16 +107,20 @@ class ChatTransport:
     _identity_json: str
     _token_parameter: str
     _plain_http: bool
+    _accepted_response_models: tuple
 
-    def __init__(self, base_url, api_key, *, token_parameter="max_tokens", allow_insecure_http=False):
+    def __init__(self, base_url, api_key, *, token_parameter="max_tokens", allow_insecure_http=False,
+                 accepted_response_models=()):
         object.__setattr__(self, "_endpoint", endpoint(base_url, allow_insecure_http=allow_insecure_http))
         rt.require(isinstance(api_key, str) and api_key and
                    all(33 <= ord(c) <= 126 for c in api_key), "Invalid credential")
         object.__setattr__(self, "_api_key", api_key)
         object.__setattr__(self, "_identity_json", rt.canonical(
-            adapter_identity(base_url, token_parameter, allow_insecure_http=allow_insecure_http)))
+            adapter_identity(base_url, token_parameter, allow_insecure_http=allow_insecure_http,
+                             accepted_response_models=accepted_response_models)))
         object.__setattr__(self, "_token_parameter", token_parameter)
         object.__setattr__(self, "_plain_http", allow_insecure_http is True)
+        object.__setattr__(self, "_accepted_response_models", tuple(accepted_response_models))
 
     @property
     def identity(self):
@@ -140,7 +152,7 @@ class ChatTransport:
             raw = response.read(8 * 1024 * 1024 + 1)
             if len(raw) > 8 * 1024 * 1024:
                 raise ServiceError("Service response too large")
-            return completion_response(raw, model)
+            return completion_response(raw, model, self._accepted_response_models)
         except ssl.SSLCertVerificationError:
             raise ServiceError("TLS verification failed") from None
         except (OSError, http.client.HTTPException):

@@ -58,9 +58,10 @@ def check(data=DATA, expected_manifest_sha256=None):
                    ar['archive_kind']=='reviewed_deidentified_extract' and
                    ar['evidence']==first_map[r['item_id']]['evidence'],'Source extract mismatch')
     scope=json.loads((data/'audits/review_scope.json').read_bytes())
-    rt.require(scope['expert_adjudicated'] is False and scope['formal_model_evaluation_started'] is False,
+    rt.require(scope['expert_adjudicated'] is False and
+               isinstance(scope.get('formal_model_evaluation_started'), bool),
                'Overstated review/evaluation')
-    rt.require(scope['second_set_independently_reviewed_records']==len(conflicts),'Second-set review count')
+    rt.require(scope['second_set_records']==len(conflicts),'Second-set record count')
     ledger=read_rows(data,'audits/dispositions.jsonl')
     public=[r for r in ledger if 'case_idx' in r]
     opaque=[r for r in ledger if 'internal_id' in r]
@@ -89,13 +90,39 @@ def check(data=DATA, expected_manifest_sha256=None):
     blind=read_rows(data,'audits/second_set_blind.jsonl')
     rt.require(len(blind)==scope['second_set_blind_calls'] and all(b['conflict_ids'] for b in blind),
                'Historical blind-review coverage')
+    self_reviews=read_rows(data,'audits/second_set_self_reviews.jsonl')
+    self_by_id=defaultdict(list)
+    for review in self_reviews:
+        self_by_id[review['conflict_id']].append(review)
+    rt.require(len(self_reviews)==len(self_by_id),'Duplicate second-set self-review row')
+    legacy_reviewed=new_self_reviewed=0
     for r in conflicts:
         matches=[b for b in blind if r['conflict_id'] in b['conflict_ids'] and b['version']!='initial_superseded']
-        rt.require(matches,'Missing per-record independent review')
-        latest=matches[-1]['audit']
-        result=latest.get('result',latest)
-        rt.require(latest.get('fork_turns')=='none' and result.get('label')==r['label'],
-                   'Second-set review mismatch')
+        if matches:
+            legacy_reviewed+=1
+            latest=matches[-1]['audit']
+            result=latest.get('result',latest)
+            rt.require(latest.get('fork_turns')=='none' and result.get('label')==r['label'],
+                       'Legacy second-set blind-review mismatch')
+            continue
+        own=self_by_id.get(r['conflict_id'],[])
+        rt.require(own,'Missing per-record review')
+        for review in own:
+            rt.require(review['review_mode']=='same_constructor_single_self_review_not_blind' and
+                       review['independent_blind_review_performed'] is False and
+                       review['single_self_review_performed'] is True and
+                       review['self_review']['actor']=='same_constructor' and
+                       review['self_review']['formal_blind_review_performed'] is False and
+                       review['label']==r['label'], 'New second-set self-review mismatch')
+        new_self_reviewed+=1
+    rt.require(legacy_reviewed==scope['second_set_independently_reviewed_records'],
+               'Legacy independent-review count mismatch')
+    rt.require(new_self_reviewed==scope['second_set_new_self_reviewed_records']==
+               len(conflicts)-legacy_reviewed, 'New self-review count mismatch')
+    rt.require(scope['second_set_new_records_independent_blind_review']==0 and
+               set(self_by_id)=={r['conflict_id'] for r in conflicts}-{r['conflict_id'] for r in conflicts if any(
+                   b['version']!='initial_superseded' and r['conflict_id'] in b['conflict_ids'] for b in blind)},
+               'New-record review mode overstated')
     grouped=defaultdict(list)
     for r in conflicts:
         if r.get('pair_id') is not None: grouped[r['pair_id']].append(r)
@@ -106,7 +133,8 @@ def check(data=DATA, expected_manifest_sha256=None):
         conflicts=len(conflicts),groups=len(grouped),standalone=sum(r.get('pair_id') is None for r in conflicts),
         labels=dict(Counter(r['label'] for r in conflicts)),source_url_coverage=1.0,
         dispositions=len(ledger),privacy_exclusions=len(private),g1_copied_files=len(expected),
-        manifest_sha256=manifest_hash,expert_adjudicated=False,model_evaluation_run=False)
+        manifest_sha256=manifest_hash,expert_adjudicated=False,
+        model_evaluation_run=scope['formal_model_evaluation_started'])
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
