@@ -124,6 +124,8 @@ def parser():
     result.add_argument("--endpoint-id", required=True, help="non-secret service identifier")
     result.add_argument("--api-key-env", default="CFFF_API_KEY", help="environment name; never reads dotenv")
     result.add_argument("--token-parameter", choices=("max_tokens", "max_completion_tokens"), default="max_tokens")
+    result.add_argument("--allow-insecure-http", action="store_true",
+                        help="explicitly allow plain HTTP for a trusted CFFF endpoint (otherwise HTTPS is required)")
     result.add_argument("--validate-only", action="store_true", help="validate inputs and identity without credentials/network")
     return result
 
@@ -144,7 +146,8 @@ def main(argv=None):
         modes = {k: args.mode or (rt.MODES if k == "items" else rt.MODES[:2]) for k in kinds}
         data = ds.load_dataset(dataset_root, args.manifest_sha256, modes=modes,
                                preprocessing={"max_pixels": args.max_pixels})
-        metadata = tr.adapter_identity(args.base_url, args.token_parameter)
+        metadata = tr.adapter_identity(args.base_url, args.token_parameter,
+                                       allow_insecure_http=args.allow_insecure_http)
         spec = make_spec(data, transport_identity=metadata, experiment_id=args.experiment_id,
                          model={"name": args.model, "version": args.model_version, "endpoint_id": args.endpoint_id},
                          inference={"temperature": args.temperature, "top_p": args.top_p,
@@ -161,7 +164,9 @@ def main(argv=None):
             print(rt.canonical({"status": "stopped"}))
             return 2
         # Credential access occurs only in the explicit execution path, after all input validation.
-        transport = tr.ChatTransport(args.base_url, os.environ.get(args.api_key_env), token_parameter=args.token_parameter)
+        transport = tr.ChatTransport(args.base_url, os.environ.get(args.api_key_env),
+                                     token_parameter=args.token_parameter,
+                                     allow_insecure_http=args.allow_insecure_http)
         result = run(output, data, spec, transport, management=settings,
                      samples=args.bootstrap_samples, seed=args.bootstrap_seed, should_stop=stopped)
         print(rt.canonical(result))

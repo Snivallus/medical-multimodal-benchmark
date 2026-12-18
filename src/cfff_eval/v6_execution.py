@@ -8,7 +8,6 @@ from contextlib import contextmanager
 import copy
 from dataclasses import dataclass
 import json
-import marshal
 import os
 from pathlib import Path
 import re
@@ -165,8 +164,44 @@ def loaded_implementation_hash(module):
     This is identity tracking, not protection against hostile monkeypatching.
     """
     def normalized(code):
-        return code.replace(co_filename=Path(code.co_filename).name, co_consts=tuple(
-            normalized(v) if isinstance(v, types.CodeType) else v for v in code.co_consts))
+        # Marshal would include CPython 3.13's in-place adaptive-specialization
+        # state.  Merely executing a function could then change its "loaded"
+        # identity.  Serialize the stable semantic fields explicitly instead;
+        # co_code is the deoptimized bytecode and does not include the caches.
+        def constant(value):
+            if isinstance(value, types.CodeType):
+                return normalized(value)
+            if isinstance(value, (tuple, list)):
+                return [constant(v) for v in value]
+            if isinstance(value, frozenset):
+                return {"frozenset": [constant(v) for v in sorted(value, key=repr)]}
+            if isinstance(value, bytes):
+                return {"bytes": value.hex()}
+            if isinstance(value, complex):
+                return {"complex": [value.real, value.imag]}
+            if value is Ellipsis:
+                return {"ellipsis": True}
+            return value
+        return {
+            "argcount": code.co_argcount,
+            "posonlyargcount": code.co_posonlyargcount,
+            "kwonlyargcount": code.co_kwonlyargcount,
+            "nlocals": code.co_nlocals,
+            "flags": code.co_flags,
+            "stacksize": code.co_stacksize,
+            "code": rt.sha256(code.co_code),
+            "consts": [constant(v) for v in code.co_consts],
+            "names": list(code.co_names),
+            "varnames": list(code.co_varnames),
+            "freevars": list(code.co_freevars),
+            "cellvars": list(code.co_cellvars),
+            "filename": Path(code.co_filename).name,
+            "name": code.co_name,
+            "qualname": code.co_qualname,
+            "firstlineno": code.co_firstlineno,
+            "linetable": rt.sha256(code.co_linetable),
+            "exceptiontable": rt.sha256(code.co_exceptiontable),
+        }
 
     def default_value(value, seen=()):
         if isinstance(value, types.FunctionType):
@@ -186,7 +221,7 @@ def loaded_implementation_hash(module):
                 closure[name] = default_value(cell.cell_contents, seen)
             except ValueError:
                 closure[name] = {"empty_cell": True}
-        result = {"code": rt.sha256(marshal.dumps(normalized(value.__code__))),
+        result = {"code": rt.fingerprint(normalized(value.__code__)),
             "defaults": [default_value(v, seen) for v in (value.__defaults__ or ())],
             "kwdefaults": {k: default_value(v, seen) for k, v in (value.__kwdefaults__ or {}).items()},
             "closure": closure}

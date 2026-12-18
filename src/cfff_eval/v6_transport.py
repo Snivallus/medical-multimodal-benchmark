@@ -22,30 +22,36 @@ class ServiceError(RuntimeError):
     """Non-retryable service/configuration/protocol error; message is redacted."""
 
 
-def endpoint(base_url):
+def endpoint(base_url, *, allow_insecure_http=False):
     rt.require(isinstance(base_url, str) and base_url == base_url.strip() and
                not any(ord(c) < 33 or ord(c) > 126 for c in base_url) and
                "\\" not in base_url, "Invalid HTTPS endpoint")
     parsed = urlsplit(base_url)
-    rt.require(parsed.scheme == "https" and parsed.hostname and not parsed.username and
+    rt.require((parsed.scheme == "https" or
+                (allow_insecure_http is True and parsed.scheme == "http")) and
+               parsed.hostname and not parsed.username and
                not parsed.password and not parsed.query and not parsed.fragment and
                parsed.path.startswith("/") and not any(p in (".", "..") for p in parsed.path.split("/")),
-               "Explicit HTTPS base URL required")
-    port = parsed.port if parsed.port is not None else 443
+               "Explicit HTTPS base URL required (plain HTTP requires explicit opt-in)")
+    port = parsed.port if parsed.port is not None else (443 if parsed.scheme == "https" else 80)
     rt.require(1 <= port <= 65535, "Invalid HTTPS port")
     return parsed.hostname, port, parsed.path.rstrip("/") + "/chat/completions"
 
 
-def adapter_identity(base_url, token_parameter):
-    host, port, path = endpoint(base_url)
+def adapter_identity(base_url, token_parameter, *, allow_insecure_http=False):
+    host, port, path = endpoint(base_url, allow_insecure_http=allow_insecure_http)
     rt.require(token_parameter in ("max_tokens", "max_completion_tokens"), "Unknown token parameter")
     dependencies = (http.client, ssl, socket)
-    return {"schema": "v6-https-chat-1", "endpoint_sha256": rt.fingerprint([host, port, path]),
+    identity = {"schema": "v6-https-chat-1", "endpoint_sha256": rt.fingerprint([host, port, path]),
             "token_parameter": token_parameter, "environment": offline.environment(),
             "openssl": ssl.OPENSSL_VERSION,
             "dependencies": {m.__name__: rt.sha256(Path(m.__file__).read_bytes()) for m in dependencies},
             "tls": "stdlib default trust; no proxy/redirect; HTTP/1.1; serial nonstreaming",
             "response_model": "must equal declared version, or requested name when version unavailable"}
+    if allow_insecure_http is True:
+        identity["schema"] = "v6-plain-http-chat-1"
+        identity["tls"] = "NONE: explicit plain HTTP opt-in for a local/test CFFF endpoint; no proxy/redirect"
+    return identity
 
 
 def implementation_hashes():
@@ -92,14 +98,17 @@ class ChatTransport:
     _api_key: str
     _identity_json: str
     _token_parameter: str
+    _plain_http: bool
 
-    def __init__(self, base_url, api_key, *, token_parameter="max_tokens"):
-        object.__setattr__(self, "_endpoint", endpoint(base_url))
+    def __init__(self, base_url, api_key, *, token_parameter="max_tokens", allow_insecure_http=False):
+        object.__setattr__(self, "_endpoint", endpoint(base_url, allow_insecure_http=allow_insecure_http))
         rt.require(isinstance(api_key, str) and api_key and
                    all(33 <= ord(c) <= 126 for c in api_key), "Invalid credential")
         object.__setattr__(self, "_api_key", api_key)
-        object.__setattr__(self, "_identity_json", rt.canonical(adapter_identity(base_url, token_parameter)))
+        object.__setattr__(self, "_identity_json", rt.canonical(
+            adapter_identity(base_url, token_parameter, allow_insecure_http=allow_insecure_http)))
         object.__setattr__(self, "_token_parameter", token_parameter)
+        object.__setattr__(self, "_plain_http", allow_insecure_http is True)
 
     @property
     def identity(self):
@@ -115,8 +124,11 @@ class ChatTransport:
         connection = None
         try:
             host, port, path = self._endpoint
-            connection = http.client.HTTPSConnection(host, port, timeout=timeout_s,
-                                                     context=ssl.create_default_context())
+            if self._plain_http:
+                connection = http.client.HTTPConnection(host, port, timeout=timeout_s)
+            else:
+                connection = http.client.HTTPSConnection(host, port, timeout=timeout_s,
+                                                         context=ssl.create_default_context())
             connection.request("POST", path, body=rt.canonical(payload).encode("utf8"),
                                headers={"Content-Type": "application/json", "Accept": "application/json",
                                         "Authorization": "Bearer " + self._api_key})

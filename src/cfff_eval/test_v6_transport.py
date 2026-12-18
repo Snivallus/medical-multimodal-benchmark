@@ -87,6 +87,26 @@ class TransportTests(unittest.TestCase):
         self.assertNotIn("CREDENTIAL", repr(adapter))
         self.assertEqual(self.spec(adapter), self.spec(tr.ChatTransport(BASE, "ROTATED-SYNTHETIC-KEY")))
 
+    def test_plain_http_is_explicit_opt_in_only(self):
+        plain = "http://service.invalid:8080/v1"
+        with self.assertRaises(ValueError):
+            tr.endpoint(plain)
+        self.assertEqual(tr.endpoint(plain, allow_insecure_http=True),
+                         ("service.invalid", 8080, "/v1/chat/completions"))
+        self.assertEqual(tr.adapter_identity(plain, "max_tokens", allow_insecure_http=True)["schema"],
+                         "v6-plain-http-chat-1")
+        self.assertNotEqual(tr.adapter_identity(plain, "max_tokens", allow_insecure_http=True),
+                            tr.adapter_identity(BASE, "max_tokens"))
+        with self.assertRaises(ValueError):
+            tr.ChatTransport(plain, "SYNTHETIC-CREDENTIAL", allow_insecure_http="yes")
+
+    def test_loaded_code_identity_is_stable_after_execution(self):
+        metadata = self.adapter().identity
+        before = ev.binding(metadata)
+        for _ in range(3):
+            ev.binding(metadata)
+        self.assertEqual(before, ev.binding(metadata))
+
     def test_safe_wire_payload_timeout_tls_and_token_mapping(self):
         connection, requests, connections = self.fake_connection()
         adapter = self.adapter(token_parameter="max_completion_tokens")
