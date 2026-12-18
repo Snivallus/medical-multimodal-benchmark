@@ -17,4 +17,6 @@ python -m compileall -q src
 
 新评测入口为 `python -m src.cfff_eval.v6_eval --help`，旧 `evaluate.py`、`run_eval.py` 转到该入口；汇总入口为 `python -m src.cfff_eval.v6_report --help`，旧 `report_eval.py`、`pool_repeats.py` 转到该入口。要求明确指定数据目录、验收清单哈希及运行身份，不读取 dotenv。详细用法见 [评测说明](src/cfff_eval/README.md)。
 
+负责人授权的第一套 CFFF 评测当前状态和已完成的 DeepSeek 三轮结果见[评测报告](reports/v6_cfff_first_set_eval.md)（评测仍在后台进行）。
+
 全部审核由 Agent 执行，无独立临床专家签字，`expert_adjudicated=false`。时间约束导致 1709 例未审查且不使用，269 例优先储备尚未通过素材资格；不能将其算作医学排除或合格率依据。第二套已覆盖 255/256 个第一套来源，但新增记录的复核仅为构题者单轮非盲自查；类不均衡、来源复用和采集风格相关限制均在数据说明披露。工作分支为 `v6/set2-completion`；未经用户决定不推送、合并或创建发布标签。
