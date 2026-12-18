@@ -136,6 +136,7 @@ def receipt_valid(stage):
         require(args and all(isinstance(x, str) for x in args), "Invalid validation command")
         require((args[0].startswith("src/") and args[0].endswith(".py")
                  and safe_file(args[0]).is_relative_to(ROOT/"src")) or
+                args[:2] == ["-m", "src.crawl.v6_g1"] or
                 args[:2] == ["-m", "unittest"] or args[:3] == ["-m", "compileall", "-q"],
                 "Validation must use project Python scripts or tests")
     return True
@@ -143,10 +144,10 @@ def receipt_valid(stage):
 
 def stage_task(stage):
     jobs = {
-        "g1_review": """对第一套入选题及已经审查的来源处置做独立的第二遍复核，分批保留完成标记与内容哈希。
-复查来源身份与重复、全部原图裁剪和隐私、检查所见出处与清洗、遮图可答性、选项及金标。
-用新的独立子Agent复核现有证据和题面。涉及医学断言时查证可靠来源。不要只读原审核结论。
-先回看入选题，后复查已有医学排除理由。修订后按Q4重新盲审。
+        "g1_review": """按2026-12-18最新决议快速收束，不启动剩余题目或排除记录的逐题第二遍。
+核对已有构题质量与独立盲审记录，集中修复已知问题及已盲审通过但尚未同步的最终版本。
+来源、裁剪隐私、文字所见、图像必要性均引用已有证据，明确未经第二遍覆盖的范围。
+只有题面或图片修改、争议未解决时才追加独立盲审。修订后按Q4重新盲审。
 如果删题，控制器会回到优先队列补足256例，再复核新增题。不得降低标准凑数。
 scope_ledger中的not_reviewed_budget与reserved_for_second_set仅核对行政归属，
 不做额外医学复核或盲审。全部2395来源台账闭合后才完成本阶段。不得产生第二套。""",
@@ -156,6 +157,8 @@ scope_ledger中的not_reviewed_budget与reserved_for_second_set仅核对行政�
 先核对g1_review收据，如修订使它失效，撤销收据，完成受影响的复核及盲审后重新生成。
 不能覆盖v5正式目录，不能提前构建第二套。""",
         "g2": """G1已由控制器核验。按计划构建第二套，逐条独立盲审与组级一致性复核。
+先用锁定第一套的已核验素材形成一小批同部位、同模态的对照组，完成逐条盲审与组级核对并落盘，
+随后分批扩展。不要先开展大范围素材重扫或通用框架改造而推迟实际题目构建。
 素材限于锁定的第一套及剩余优先候选。剩余优先候选先实际阅图，核验质量、来源、
 隐私和泄漏，合格后再用。not_reviewed_budget的病例不得使用。
 新增素材审查记录放在gates/g2_materials，不改第一套处置台账以冒充原有审核。
