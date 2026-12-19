@@ -1,5 +1,5 @@
 {
-  "schema": "v6-second-set-completion-1",
+  "schema": "second-set-completion-1",
   "generated_at": "2026-12-18T17:42:42+00:00",
   "owner_decisions": [
     "First set remains frozen; only its 256 sources may be used for second set.",
@@ -52,15 +52,15 @@
       },
       {
         "anchor_source_case_idx": 1491,
-        "reason": "已查看原图：膝关节侧位X线片清楚显示髌骨上、下骨块之间宽大透亮间隙及明显分离移位，下方骨块轮廓不规则。该核心可见表现已被现有 claim v6-g2-p0009「所示髌骨的上下骨块明显分离，之间形成宽大的透亮间隙。」（锚 1425，1425支持/1099与1420反驳）实质覆盖；除此以外，单幅侧位片上的碎块数目、髌前软组织轮廓等细节不足以形成稳健且独立于该重复核心的其他任务，故按实质重复不建记录。"
+        "reason": "已查看原图：膝关节侧位X线片清楚显示髌骨上、下骨块之间宽大透亮间隙及明显分离移位，下方骨块轮廓不规则。该核心可见表现已被现有 claim group-0009「所示髌骨的上下骨块明显分离，之间形成宽大的透亮间隙。」（锚 1425，1425支持/1099与1420反驳）实质覆盖；除此以外，单幅侧位片上的碎块数目、髌前软组织轮廓等细节不足以形成稳健且独立于该重复核心的其他任务，故按实质重复不建记录。"
       },
       {
         "anchor_source_case_idx": 1504,
-        "reason": "已查看原图：髋部侧位X线片可见股骨头明显变扁、塌陷，轮廓不规则，内部密度不均，髓腔内三枚长螺钉沿股骨颈方向进入股骨头区域且连续。股骨头变扁塌陷已由现有 v6-g2-p0005「所示股骨头上方关节面均有明显变扁和塌陷。」（锚1399）实质覆盖；多枚螺钉沿股骨颈进入股骨头区域已由 v6-g2-p0031（锚1365，支持记录即1504）覆盖。剩余密度不均等仅是该塌陷头的伴随表现，未找到可独立、稳健且非重复的可见任务，故按实质重复不建记录。"
+        "reason": "已查看原图：髋部侧位X线片可见股骨头明显变扁、塌陷，轮廓不规则，内部密度不均，髓腔内三枚长螺钉沿股骨颈方向进入股骨头区域且连续。股骨头变扁塌陷已由现有 group-0005「所示股骨头上方关节面均有明显变扁和塌陷。」（锚1399）实质覆盖；多枚螺钉沿股骨颈进入股骨头区域已由 group-0030（锚1365，支持记录即1504）覆盖。剩余密度不均等仅是该塌陷头的伴随表现，未找到可独立、稳健且非重复的可见任务，故按实质重复不建记录。"
       },
       {
         "anchor_source_case_idx": 1511,
-        "reason": "The original axial sinus CT was inspected. It shows a largely soft-tissue-opacified image-left maxillary sinus with a mostly aerated opposite sinus. The only clear, defensible finding is this asymmetric maxillary aeration, which is already the retained task v6-g2-p0032 (claim: one maxillary sinus largely soft tissue and the other largely gas; sources 1508 and 1484). Finer details such as tiny internal bubbles or focal high density are not reliable enough on this photographed screen to support a materially different claim, and the inventory notes that a focal high-density detail was removed after review. Any defensible task for this anchor would therefore substantively duplicate an existing task."
+        "reason": "The original axial sinus CT was inspected. It shows a largely soft-tissue-opacified image-left maxillary sinus with a mostly aerated opposite sinus. The only clear, defensible finding is this asymmetric maxillary aeration, which is already the retained task group-0031 (claim: one maxillary sinus largely soft tissue and the other largely gas; sources 1508 and 1484). Finer details such as tiny internal bubbles or focal high density are not reliable enough on this photographed screen to support a materially different claim, and the inventory notes that a focal high-density detail was removed after review. Any defensible task for this anchor would therefore substantively duplicate an existing task."
       }
     ]
   },

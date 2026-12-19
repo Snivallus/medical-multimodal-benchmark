@@ -1,0 +1,33 @@
+{
+  "cross_group_source_sharing": "None among tracked source-case keys, including text-image cross-role links. This does not establish independence of upstream institutions, publication style, diagnoses, or latent source identity.",
+  "current": {
+    "contrast_groups": 34,
+    "records": 74,
+    "standalone": 1,
+    "units": 35
+  },
+  "future_evaluation": "Implement sensitivity using actual predictions only when authorized evaluation exists; use synthetic predictions for mechanism tests now. Do not report effect sizes, bootstrap CI, p-values or performance from these structural counts.",
+  "image_use_all_tied": true,
+  "image_use_note": "Every image source is used once; deleting all tied maximum-image-use sources would delete the dataset. No meaningful high-image-reuse subset exists in this tranche.",
+  "max_text_use": 3,
+  "max_text_use_sources": [
+    715,
+    727,
+    1384,
+    1412,
+    1425
+  ],
+  "policy": "When removing a source, remove every complete affected group_id unit including cross-role links; standalone is a single-record unit. Never shrink a contrast group.",
+  "remove_all_tied_max_text_use": {
+    "remaining_contrast_groups": 29,
+    "remaining_labels": {
+      "信息不足": 3,
+      "反驳": 26,
+      "支持": 30
+    },
+    "remaining_records": 59,
+    "remaining_units": 30,
+    "removed_units": 5
+  },
+  "scope": "Structural denominators only; no predictions or model-derived metrics."
+}

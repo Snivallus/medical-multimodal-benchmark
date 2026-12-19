@@ -1,6 +1,0 @@
-# Runtime dependencies of the evaluation and of the manifest check.
-# The crawler keeps its own list in src/crawl/requirements.txt.
-requests>=2.31
-# Required for all v6 image integrity checks and safe image encoding, including
-# validation of the frozen images when selecting text-only conditions.
-Pillow>=9.0

@@ -1,7 +1,0 @@
-{
-  "file": "data/crawl/sources.jsonl",
-  "kind": "reviewed_deidentified_extract",
-  "not_full_original": true,
-  "records": 256,
-  "sha256": "8b46a01652fee05565e96a5b450cee8b3a8bd13bb50c8cbd85ec4b5faf3996e8"
-}
