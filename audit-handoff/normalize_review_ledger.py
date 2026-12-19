@@ -74,7 +74,12 @@ def envelope(*, event_id, set_name, review_type, subject_ids, reviewer, reviewer
 
 def build(root: Path):
     audits = root / "benchmark" / "audits"
-    second_items = {r["claim_id"]: r for r in read_jsonl(root / "benchmark" / "second_set" / "items.jsonl")}
+    # This ledger is the original handoff event projection. A successor can
+    # delete/replace claims, but must not rewrite those historical events or the
+    # original 469-row blind-review packet from today's final rows.
+    baseline_items = audits / "second_set_pre_review_items.jsonl"
+    second_path = baseline_items if baseline_items.exists() else root / "benchmark/second_set/items.jsonl"
+    second_items = {r["claim_id"]: r for r in read_jsonl(second_path)}
     events = []
 
     first_reviews = read_jsonl(audits / "first_set_reviews.jsonl")
@@ -214,6 +219,9 @@ def build(root: Path):
 
     summary = {
         "schema": "benchmark-review-ledger-summary-1",
+        "snapshot_kind": "pre-independent-review handoff baseline",
+        "current_successor_status": ("benchmark/audits/second_set_review_summary.json"
+                                     if baseline_items.exists() else None),
         "ledger": "audit-handoff/review_ledger.jsonl",
         "review_fields": {
             "reviewer": "normalized reviewer role",
