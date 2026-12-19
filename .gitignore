@@ -3,7 +3,7 @@
 .env.*
 !.env.example
 
-# Temporary work, downloaded tools, caches and virtual environments
+# Local temporary work, downloaded tools, caches, logs and virtual environments
 .tmp/
 .pylibs/
 cache/
@@ -12,9 +12,6 @@ logs/
 *.log
 venv/
 .venv/
-# Local GPU evaluation runtime lives on the mechanical disk and is symlinked
-# into the checkout (venv + models), so neither link belongs in git. Anchor
-# these two so nested directories with the same names are not ignored.
 /.venv
 /models
 __pycache__/
@@ -24,30 +21,3 @@ __pycache__/
 # Editor / OS noise
 .DS_Store
 Thumbs.db
-
-# Crawl intermediates. The 100 final cases ship in data/crawl/.
-src/crawl/spider/raw_images/
-src/crawl/spider/succeeded_cases.json
-src/crawl/spider/failed_cases.json
-src/crawl/spider/temp.json
-src/crawl/spider/temp.jsonl
-src/crawl/spider/filtered_images/
-src/crawl/spider/filtered_cases.json
-src/crawl/spider/discarded_cases.json
-src/crawl/spider/rewritten_cases.json
-src/crawl/spider/final_results/
-src/crawl/spider/recommended_cases.json
-src/crawl/spider/selected_cases.json
-src/crawl/spider/newest_cases.json
-
-# Scratch/smoke evaluation runs. Final CFFF r1 outputs are tracked.
-data/eval_results/cfff/_*/
-data/eval_results/cfff/**/_logs/
-# report_eval.py's per-run summary is intermediate; pool_repeats.py owns the
-# tracked data/eval_results/cfff/summary.md.
-data/eval_results/cfff/r*/summary.md
-
-# Local GPU evaluation intermediates. Formal r1 results are tracked; smoke
-# runs and per-run server/evaluate logs stay on disk but never enter git.
-data/eval_results/local_vlm/_*/
-data/eval_results/local_vlm/**/_logs/
