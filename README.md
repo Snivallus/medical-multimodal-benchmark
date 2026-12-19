@@ -8,7 +8,9 @@
 
 - [data/benchmark](data/benchmark/README.md)：唯一正式数据入口，含两套题、共享图片、来源索引、已审核来源节选、15 份审核证据及覆盖完整数据包的 `MANIFEST.json`。
 - [src/benchmark](src/benchmark/README.md)：`data`（加载、校验、清单冻结）、`evaluation`（运行状态、执行、传输）、`reporting`（指标、不确定性、离线重算）三个功能子包。
+- [src/crawler](src/crawler/README.md)：独立的原始网页、图片字节重抓器，只按来源索引写入显式输出目录。
 - [tests/benchmark](tests/benchmark)：真实数据契约、篡改检测、指标 oracle、模拟端到端与续评、离线重算的最小测试。
+- [tests/crawler](tests/crawler)：本地假会话下的回退、重试/限速、续跑和变更保留测试。
 
 ## 环境与测试
 
@@ -37,6 +39,14 @@ python -m benchmark.reporting.report --help
 - `benchmark.evaluation.simulation` 只生成合成分数，用于验证请求、执行、重试、断点续评和汇总机制。`formal_model_evaluation=false`，其输出不是模型成绩。
 - `benchmark.evaluation.runner` 是需要显式端点、模型和 API 密钥环境变量的在线评测入口；不读取 dotenv，不记录密钥或响应正文。
 - `benchmark.reporting.report` 只重算同一 Run Manifest 内各轮结果，不连接模型；退出 0 表示完整，2 表示不完整，1 表示输入或身份错误。
+
+## 重抓原始证据
+
+```sh
+python -m crawler fetch --index data/benchmark/sources/index.jsonl --output .tmp/raw-evidence
+```
+
+爬虫优先请求索引的 `retrieved_url`，失败回退 `source_url`，把原始 HTML 和原始图片字节写入独立的内容寻址目录，并保存抓取清单。它支持同主机限速、超时/重试和断点续跑；页面哈希不同会记录 `changed=true`，不覆盖旧证据或伪造同一字节。它不修改 `data/benchmark`，不做筛选或造题。详细字段与选项见 [爬虫说明](src/crawler/README.md)。
 
 接口、指标和运行身份的细节见 [源码说明](src/benchmark/README.md) 与 [格式说明](data/benchmark/format.md)。默认 3 轮，Bootstrap 默认 10,000 次；真实缺类 F1 为 N/A，技术缺失不缩组、不冒充终态错误。
 
