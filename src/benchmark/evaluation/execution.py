@@ -18,7 +18,7 @@ from benchmark.data import prepare as rt
 from benchmark.evaluation import state
 from benchmark.evaluation.state import RunStore
 from benchmark._core import IntegrityError, canonical, fingerprint, sha256, io_path
-from benchmark.data.artifacts import FrozenInputs, contained_file, strict_json
+from benchmark.data.artifacts import FrozenInputs, contained_file, json_records, strict_json
 
 
 @dataclass(frozen=True)
@@ -62,13 +62,13 @@ def parse_response(response, task):
 
 
 def load_frozen(root, manifest_name, expected_manifest_sha256, selections, *, preprocessing=None):
-    """Read selected JSONL files only after checking a trusted manifest digest.
+    """Read selected JSON record arrays only after checking a trusted manifest digest.
 
     Manifest format is {relative_path: SHA256}. It must cover each selected
-    JSONL and every referenced image, including text-only controls. Source and
+    record file and every referenced image, including text-only controls. Source and
     audit files need not be opened. This is an integrity/input projection
     boundary, not a medical or privacy approval and not the dataset-level validation CLI.
-    Selections are (JSONL path, 'first_set'|'second_set', mode) tuples.
+    Selections are (record path, 'first_set'|'second_set', mode) tuples.
     """
     root = Path(root).resolve()
     path = contained_file(root, manifest_name)
@@ -96,21 +96,17 @@ def load_frozen(root, manifest_name, expected_manifest_sha256, selections, *, pr
     tasks = []
     for relative, task_type, mode in selections:
         record_bytes = checked(relative)
-        try:
-            records = [strict_json(line) for line in record_bytes.splitlines() if line.strip()]
-        except (ValueError, TypeError) as exc:
-            raise rt.IntegrityError("Unreadable frozen records") from exc
-        rt.require(records, "Empty frozen records")
+        records = json_records(record_bytes)
         ids = set()
         for record in records:
             rt.require(isinstance(record, dict), "Invalid frozen record")
-            images = record.get("images")
+            images = record.get("image_paths")
             rt.require(isinstance(images, list) and images and
                        all(isinstance(image, str) for image in images) and
                        len(images) == len(set(images)), "Invalid frozen images")
             for image in images:
                 checked(image)
-            if task_type == "first_set" and mode == "clinical_findings" and record.get("type") == "finding":
+            if task_type == "first_set" and mode == "clinical_findings" and record.get("question_type") == "finding":
                 continue
             prepared = rt.prepare_task(record, task_type, mode, root, preprocessing=preprocessing)
             rt.require(prepared.key not in ids, "Duplicate frozen record")

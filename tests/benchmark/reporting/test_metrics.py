@@ -7,18 +7,18 @@ from PIL import Image
 from benchmark._core import canonical, fingerprint, strict_json
 from benchmark.data.artifacts import FrozenInputs
 from benchmark.data import prepare
-from benchmark.reporting import metrics, uncertainty
+from benchmark.reporting import metrics
 
 
 def item(key, kind="diagnosis", gold=None):
-    return {"item_id": key, "source_case_idx": key, "type": kind,
-            "correct_ids": gold or ["A"], "stem": "合成病例。", "clinical_findings": "合成所见。",
-            "options": {letter: "合成选项" + letter for letter in "ABCDE"}, "images": ["image.png"]}
+    return {"item_id": key, "source_case_idx": key, "question_type": kind,
+            "correct_option_ids": gold or ["A"], "question_text": "合成病例。", "clinical_findings": "合成所见。",
+            "options": {letter: "合成选项" + letter for letter in "ABCDE"}, "image_paths": ["image.png"]}
 
 
 def claim(key, label, group=None):
-    return {"claim_id": key, "group_id": group, "label": label, "answer": label,
-            "clinical_text": "合成病例。", "claim": "合成主张。", "images": ["image.png"],
+    return {"claim_id": key, "group_id": group, "label": label,
+            "clinical_text": "合成病例。", "claim_text": "合成主张。", "image_paths": ["image.png"],
             "text_source_case_idx": group or key, "image_source_case_idx": key}
 
 
@@ -30,7 +30,7 @@ class SyntheticRun:
         for kind, records in (("first_set", self.first_set), ("second_set", self.second_set)):
             for record in records:
                 for mode in modes or prepare.MODES:
-                    if mode == "clinical_findings" and (kind == "second_set" or record["type"] == "finding"):
+                    if mode == "clinical_findings" and (kind == "second_set" or record["question_type"] == "finding"):
                         continue
                     tasks.append(prepare.prepare_task(record, kind, mode, root))
         self.inputs = FrozenInputs(tuple(tasks), canonical({"synthetic": "a" * 64}))
@@ -63,7 +63,8 @@ class SyntheticRun:
                 records = self.first_set if kind == "first_set" else self.second_set
                 record = next(record for record in records
                               if record["item_id" if kind == "first_set" else "claim_id"] == key)
-                self.put(repeat, key, mode, record["correct_ids"] if kind == "first_set" else record["label"], kind=kind)
+                self.put(repeat, key, mode,
+                         record["correct_option_ids"] if kind == "first_set" else record["label"], kind=kind)
 
     def documents(self):
         return {repeat: {"identity_sha256": self.rows_identity, "rows": rows}
@@ -153,39 +154,6 @@ class RunMetricTest(unittest.TestCase):
         block = run.report()["rounds"]["1"]["second_set"]["clinical_image"]
         self.assertEqual(block["groups"]["strata"]["all"]["scored_groups"], 1)
         self.assertEqual(block["groups"]["strata"]["all"]["excluded_incomplete_groups"], 1)
-
-
-class UncertaintyTest(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        Image.new("RGB", (3, 2), "gray").save(self.root / "image.png")
-
-    def test_seeded_group_bootstrap_reports_intervals_reuse_and_is_reproducible(self):
-        records = [item("a"), item("b"), claim("c1", "支持", "group-a"), claim("c2", "反驳", "group-a"),
-                   claim("solo", "信息不足")]
-        run = SyntheticRun(self.root, records[:2], records[2:], repeats=2,
-                           modes=["clinical_image", "clinical_only"])
-        run.fill()
-        # Three repeats are not needed: both rounds retain the same boundaries.
-        documents = run.documents()
-        first = uncertainty.analyze_run(run.spec, documents, first_set=run.first_set,
-                                        second_set=run.second_set, samples=64, seed=11)
-        second = uncertainty.analyze_run(run.spec, documents, first_set=run.first_set,
-                                         second_set=run.second_set, samples=64, seed=11)
-        self.assertEqual(first, second)
-        self.assertTrue(first["complete"])
-        item_interval = first["first_set"]["Overall"]["clinical_image_exact_accuracy"]
-        self.assertEqual(item_interval["estimate"], 1)
-        self.assertEqual(item_interval["ci95"], [1, 1])
-        metrics_interval = first["second_set"]["clinical_image"]["metrics"]
-        self.assertEqual(metrics_interval["accuracy"]["estimate"], 1)
-        self.assertEqual(metrics_interval["macro_f1"]["estimate"], 1)
-        self.assertEqual(metrics_interval["groups/all"]["estimate"], 1)
-        self.assertEqual(first["source_reuse"]["analysis_units"], 2)
-        self.assertEqual(first["source_reuse"]["role_reuse"]["text"]["used_sources"], 2)
-        self.assertEqual(first["source_reuse"]["role_reuse"]["image"]["used_sources"], 3)
 
 
 if __name__ == "__main__":

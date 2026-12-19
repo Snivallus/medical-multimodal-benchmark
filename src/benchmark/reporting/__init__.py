@@ -1,4 +1,4 @@
-"""Metrics, uncertainty, and offline recomputation for bound runs."""
+"""Metrics and offline recomputation for bound runs."""
 
 from importlib import import_module
 
@@ -10,12 +10,8 @@ from benchmark.reporting.metrics import (
     selection_score,
     summarize_run,
 )
-from benchmark.reporting.uncertainty import DEFAULT_SAMPLES, DEFAULT_SEED, analyze_run
 
 __all__ = [
-    "DEFAULT_SAMPLES",
-    "DEFAULT_SEED",
-    "analyze_run",
     "analyze_saved",
     "average",
     "bound_rows",

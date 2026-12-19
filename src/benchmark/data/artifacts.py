@@ -12,8 +12,8 @@ from benchmark._core import IntegrityError, canonical, require, sha256, strict_j
 
 MANIFEST = "MANIFEST.json"
 RECORD_FILES = (
-    "first_set/items.jsonl",
-    "second_set/items.jsonl",
+    "first_set/items.json",
+    "second_set/items.json",
     "sources/index.jsonl",
     "sources/reviewed_excerpts.jsonl",
 )
@@ -99,18 +99,30 @@ def checked_directory(root, expected_manifest_sha256):
     for name, digest in manifest.items():
         raw_file = contained_file(root, name).read_bytes()
         require(sha256(raw_file) == digest, "Frozen dataset artifact changed")
-        # Retain the exact checked JSONL bytes; never re-read records for scoring.
+        # Retain the exact checked record-file bytes; never re-read records for scoring.
         if name in RECORD_FILES:
             data[name] = raw_file
     return manifest, data
 
 
 def records(raw):
+    """Parse a JSON Lines file into record dictionaries."""
     try:
         result = [strict_json(line) for line in raw.splitlines() if line.strip()]
     except (ValueError, TypeError, RecursionError) as exc:
         raise IntegrityError("Unreadable dataset JSONL") from exc
     require(all(isinstance(record, dict) for record in result), "Dataset record must be an object")
+    return result
+
+
+def json_records(raw):
+    """Parse a JSON array of record dictionaries."""
+    try:
+        result = strict_json(raw)
+    except (ValueError, TypeError, RecursionError) as exc:
+        raise IntegrityError("Unreadable JSON record array") from exc
+    require(isinstance(result, list) and result and all(isinstance(record, dict) for record in result),
+            "JSON records must be a non-empty array of objects")
     return result
 
 

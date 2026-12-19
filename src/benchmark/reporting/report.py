@@ -9,9 +9,8 @@ import sys
 
 from benchmark._core import canonical, fingerprint, io_path, require, strict_json
 from benchmark.data import prepare as rt
-from benchmark.data.dataset import load_dataset
+from benchmark.data.dataset import load_dataset, summarize
 from benchmark.evaluation import execution, state
-from benchmark.reporting import uncertainty
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -21,7 +20,7 @@ class _ArgumentParser(argparse.ArgumentParser):
         raise SystemExit(1)
 
 
-def analyze_saved(dataset_root, digest, run, *, samples=10000, seed=20261218):
+def analyze_saved(dataset_root, digest, run):
     """Reopen a saved run after revalidating its data, request and result identities."""
     run = io_path(run)
     document = strict_json(execution.contained_file(run, "run_manifest.json").read_bytes())
@@ -57,11 +56,9 @@ def analyze_saved(dataset_root, digest, run, *, samples=10000, seed=20261218):
             for key, row in saved["rows"].items():
                 validator._validate_row(repeat, key, row)
         validator._check_saved_checkpoints()
-        from benchmark.data.dataset import analyze
-
-        analysis = analyze(data, spec, documents, samples=samples, seed=seed)
+        summary = summarize(data, spec, documents)
         synthetic = spec["model"]["endpoint_id"] == "offline-simulation"
-        return {**analysis, "schema": "benchmark-saved-report", "synthetic_only": synthetic,
+        return {**summary, "schema": "benchmark-saved-report", "synthetic_only": synthetic,
                 "formal_model_evaluation": not synthetic, "model": dict(spec["model"])}
 
 
@@ -71,16 +68,13 @@ def parser():
     result.add_argument("--manifest-sha256", required=True)
     result.add_argument("--run", type=Path, required=True,
                         help="one identity directory containing run_manifest.json")
-    result.add_argument("--bootstrap-samples", type=int, default=uncertainty.DEFAULT_SAMPLES)
-    result.add_argument("--bootstrap-seed", type=int, default=uncertainty.DEFAULT_SEED)
     return result
 
 
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
-        result = analyze_saved(args.dataset, args.manifest_sha256, args.run,
-                               samples=args.bootstrap_samples, seed=args.bootstrap_seed)
+        result = analyze_saved(args.dataset, args.manifest_sha256, args.run)
         print(canonical(result))
         return 0 if result["complete"] else 2
     except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError):

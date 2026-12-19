@@ -15,7 +15,6 @@ from benchmark.reporting import metrics
 from benchmark.evaluation import simulation as offline
 from benchmark.data import prepare as rt
 from benchmark.evaluation import transport as tr
-from benchmark.reporting import uncertainty
 
 
 def binding(metadata):
@@ -40,7 +39,6 @@ def validate_binding(dataset, spec, transport_identity):
 
 
 def run(root, dataset, spec, transport, *, management,
-        samples=uncertainty.DEFAULT_SAMPLES, seed=uncertainty.DEFAULT_SEED,
         should_stop=lambda: False, pause=time.sleep, continue_on_service_error=False):
     """Serial production scheduling using the same locks/parser/store/scorer.
 
@@ -50,8 +48,6 @@ def run(root, dataset, spec, transport, *, management,
     spec = copy.deepcopy(spec)
     root = Path(root).resolve()
     settings = rt.management_settings(management)
-    rt.positive_int(samples)
-    rt.require(type(seed) is int and seed >= 0, "Invalid bootstrap seed")
     rt.require(type(transport) is tr.ChatTransport, "Expected bound HTTPS adapter")
     metadata = transport.identity
     validate_binding(dataset, spec, metadata)
@@ -94,11 +90,11 @@ def run(root, dataset, spec, transport, *, management,
                 break
         validate_binding(dataset, spec, transport.identity)
         documents = metrics.result_documents(store)
-        analysis = ds.analyze(dataset, spec, documents, samples=samples, seed=seed)
-        report = {"schema": "benchmark-eval-report", "transport": metadata, "analysis": analysis}
-        name = "report-" + analysis["analysis_identity_sha256"] + ".json"
+        summary = ds.summarize(dataset, spec, documents)
+        report = {"schema": "benchmark-eval-report", "transport": metadata, "summary": summary}
+        name = "report-" + rt.fingerprint(summary) + ".json"
         rt.atomic_json(store.path / name, report)
-        return {"complete": analysis["complete"], "stopped": stopped, "progress": store.progress(),
+        return {"complete": summary["complete"], "stopped": stopped, "progress": store.progress(),
                 "run_identity_sha256": store.sha, "report": name}
 
 
@@ -118,8 +114,6 @@ def parser():
     result.add_argument("--max-pixels", type=int)
     result.add_argument("--retries", type=int, default=3, help="maximum attempts including first")
     result.add_argument("--timeout-s", type=int, default=30)
-    result.add_argument("--bootstrap-samples", type=int, default=uncertainty.DEFAULT_SAMPLES)
-    result.add_argument("--bootstrap-seed", type=int, default=uncertainty.DEFAULT_SEED)
     result.add_argument("--stop-file", action="append", type=Path, default=[])
     result.add_argument("--base-url", required=True, help="HTTPS API base including /v1, no credentials/query")
     result.add_argument("--model", required=True)
@@ -161,8 +155,6 @@ def main(argv=None):
                                     "max_tokens": args.max_tokens, "seed": args.seed},
                          repeats=args.repeats, **offline.git_state())
         settings = rt.management_settings({"workers": 1, "retries": args.retries, "timeout_s": args.timeout_s})
-        rt.positive_int(args.bootstrap_samples)
-        rt.require(args.bootstrap_seed >= 0, "Invalid bootstrap seed")
         if args.validate_only:
             print(rt.canonical({"status": "validated_only", "run_identity_sha256": rt.fingerprint(spec),
                                 "tasks": len(spec["tasks"]), "repeats": spec["repeats"]}))
@@ -176,8 +168,7 @@ def main(argv=None):
                                      allow_insecure_http=args.allow_insecure_http,
                                      accepted_response_models=tuple(args.accept_response_model))
         result = run(output, data, spec, transport, management=settings,
-                     samples=args.bootstrap_samples, seed=args.bootstrap_seed, should_stop=stopped,
-                     continue_on_service_error=args.continue_on_service_error)
+                     should_stop=stopped, continue_on_service_error=args.continue_on_service_error)
         print(rt.canonical(result))
         return 0 if result["complete"] else 2
     except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError,

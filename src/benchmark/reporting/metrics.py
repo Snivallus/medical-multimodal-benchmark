@@ -56,9 +56,9 @@ def scoring_catalog(first_set=(), second_set=()):
     for record in first_set:
         key = rt.text_field(record.get("item_id"))
         rt.require(key not in result["first_set"], "Duplicate item ID")
-        kind = record.get("type")
+        kind = record.get("question_type")
         rt.require(kind in ("diagnosis", "finding"), "Invalid item type")
-        gold = record.get("correct_ids")
+        gold = record.get("correct_option_ids")
         selection_score(gold, ["A"])
         source = source_key(record.get("source_case_idx"))
         rt.require(source not in sources, "Multiple first-set items from one source")
@@ -69,12 +69,11 @@ def scoring_catalog(first_set=(), second_set=()):
         key = rt.text_field(record.get("claim_id"))
         rt.require(key not in result["second_set"], "Duplicate claim ID")
         label = record.get("label")
-        rt.require(isinstance(label, str) and label in rt.LABELS and record.get("answer") == label,
-                   "Claim label/answer mismatch")
+        rt.require(isinstance(label, str) and label in rt.LABELS, "Invalid claim label")
         group = record.get("group_id")
         rt.require(group is None or (isinstance(group, str) and bool(group.strip())), "Invalid group ID")
         # Exact text equality is required, not whitespace or semantic similarity.
-        context = [rt.text_field(record.get("clinical_text")), rt.text_field(record.get("claim"))]
+        context = [rt.text_field(record.get("clinical_text")), rt.text_field(record.get("claim_text"))]
         meta = {"label": label, "group_id": group, "context_sha256": rt.fingerprint(context),
                 "text_source": source_key(record.get("text_source_case_idx")),
                 "image_source": source_key(record.get("image_source_case_idx"))}
@@ -396,6 +395,5 @@ def summarize_run(spec, documents, *, first_set=(), second_set=()):
             "limitations": ["Incomplete metrics are provisional; technical and unattempted slots excluded",
                 "Terminal refusal/parse/truncation failures remain zero-scored in denominators",
                 "Round means are unweighted; inspect per-round coverage before comparing",
-                "clinical_findings comparisons apply only to Diagnosis",
-                "Claim text-only control is not a measure of visual gain",
-                "No bootstrap intervals or source reuse sensitivity in this module yet"]}
+            "clinical_findings comparisons apply only to Diagnosis",
+            "Claim text-only control is not a measure of visual gain"]}

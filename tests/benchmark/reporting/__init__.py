@@ -1,1 +1,1 @@
-"""Metrics, uncertainty and offline report tests."""
+"""Metrics and offline report tests."""

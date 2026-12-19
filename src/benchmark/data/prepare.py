@@ -112,7 +112,7 @@ def prepare_task(record, task, mode, image_root, *, preprocessing=None):
     require(task in TASK_KINDS and mode in MODES, "Unknown task or mode")
     settings = image_settings(preprocessing)
     if task == "first_set":
-        question_type = record.get("type")
+        question_type = record.get("question_type")
         require(question_type in ("diagnosis", "finding"), "Unknown question type")
         require(mode != "clinical_findings" or question_type == "diagnosis",
                 "Finding questions do not have clinical_findings mode")
@@ -120,7 +120,7 @@ def prepare_task(record, task, mode, image_root, *, preprocessing=None):
         require(isinstance(options, dict) and set(options) == set("ABCDE"), "Expected A-E options")
         options = {letter: text_field(options[letter]) for letter in "ABCDE"}
         require(len(set(options.values())) == 5, "Duplicate options")
-        data = {"病例信息": text_field(record.get("stem")), "选项": options}
+        data = {"病例信息": text_field(record.get("question_text")), "选项": options}
         if mode == "clinical_findings":
             data["客观检查所见"] = text_field(record.get("clinical_findings"))
         prompt = ITEM_PROMPT.format(target="诊断" if question_type == "diagnosis" else "征象",
@@ -129,13 +129,13 @@ def prepare_task(record, task, mode, image_root, *, preprocessing=None):
     else:
         require(mode != "clinical_findings", "Claims do not have clinical_findings mode")
         data = {"病例文本": text_field(record.get("clinical_text")),
-                "待核对主张": text_field(record.get("claim"))}
+                "待核对主张": text_field(record.get("claim_text"))}
         prompt = CLAIM_PROMPT.format(data=canonical(data))
         record_id = text_field(record.get("claim_id"))
     content = [{"type": "text", "text": prompt}]
     hashes = []
     if mode == "clinical_image":
-        images = record.get("images")
+        images = record.get("image_paths")
         require(isinstance(images, list) and len(images) > 0, "Image condition requires images")
         for relative in images:
             payload, identity = encode_image(image_root, relative, settings)

@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from benchmark._core import IntegrityError, canonical, fingerprint, require, sha256, text_field
 from benchmark.data import prepare as rt
 from benchmark.data.artifacts import (
-    RECORD_FILES, FrozenInputs, checked_directory, records,
+    RECORD_FILES, FrozenInputs, checked_directory, json_records, records,
 )
 
 
@@ -30,7 +30,7 @@ def source_url(value):
 
 
 def image_names(record, manifest):
-    images = record.get("images")
+    images = record.get("image_paths")
     require(isinstance(images, list) and images and all(isinstance(image, str) for image in images) and
             len(set(images)) == len(images), "Invalid dataset image list")
     for name in images:
@@ -60,10 +60,6 @@ def validate_records(first_set, second_set, sources, manifest):
         key = metrics.source_key(record.get("case_idx"))
         require(key not in source_map, "Duplicate source case")
         source_map[key] = source_url(record.get("source_url"))
-        if "images" in record:
-            for image in image_names(record, manifest):
-                require(image not in ownership or ownership[image] == key, "Ambiguous image ownership")
-                ownership[image] = key
     require(len(set(source_map.values())) == len(source_map), "Duplicate source URL")
     used, referenced = set(), set()
     for record in first_set:
@@ -71,7 +67,7 @@ def validate_records(first_set, second_set, sources, manifest):
         key = metrics.source_key(record["source_case_idx"])
         require(key in source_map and record.get("source_url") == source_map[key], "Item source mismatch")
         used.add(key)
-        require(bool(record.get("clinical_findings")) == (record["type"] == "diagnosis"),
+        require(bool(record.get("clinical_findings")) == (record["question_type"] == "diagnosis"),
                 "Findings mode/type mismatch")
         for image in image_names(record, manifest):
             referenced.add(image)
@@ -153,7 +149,8 @@ def load_dataset(root, expected_manifest_sha256, *, modes=None, preprocessing=No
     require(not root.is_symlink() and not root.is_junction(), "Linked dataset root")
     root = root.resolve()
     manifest, data = checked_directory(root, expected_manifest_sha256)
-    first_set, second_set, source_index, excerpts = (records(data[name]) for name in RECORD_FILES)
+    first_set, second_set = (json_records(data[name]) for name in RECORD_FILES[:2])
+    source_index, excerpts = (records(data[name]) for name in RECORD_FILES[2:])
     validate_records(first_set, second_set, source_index, manifest)
     validate_public_audits(root, manifest, first_set, second_set, source_index, excerpts)
     modes = {"first_set": rt.MODES, "second_set": rt.MODES[:2]} if modes is None else modes
@@ -174,7 +171,7 @@ def load_dataset(root, expected_manifest_sha256, *, modes=None, preprocessing=No
     group_payloads = {}
     for record in second_set:
         if record.get("group_id") is not None:
-            signature = frozenset(payloads[image] for image in record["images"])
+            signature = frozenset(payloads[image] for image in record["image_paths"])
             seen = group_payloads.setdefault(record["group_id"], set())
             require(signature not in seen, "Duplicate rendered group image evidence")
             seen.add(signature)
@@ -183,22 +180,22 @@ def load_dataset(root, expected_manifest_sha256, *, modes=None, preprocessing=No
         for record in rows:
             # Validate every safe field even for an unselected condition/set.
             rt.prepare_task(record, kind, "clinical_only", root, preprocessing=prepare_settings)
-            if kind == "first_set" and record["type"] == "diagnosis":
+            if kind == "first_set" and record["question_type"] == "diagnosis":
                 rt.prepare_task(record, kind, "clinical_findings", root, preprocessing=prepare_settings)
             for mode in modes.get(kind, ()):
-                if mode == "clinical_findings" and record["type"] == "finding":
+                if mode == "clinical_findings" and record["question_type"] == "finding":
                     continue
                 task = rt.prepare_task(record, kind, mode, root, preprocessing=prepare_settings)
                 if mode == "clinical_image":
                     require([item["source_sha256"] for item in task.identity()["images"]] ==
-                            [manifest[image] for image in record["images"]],
+                            [manifest[image] for image in record["image_paths"]],
                             "Image changed during preparation")
                 tasks.append(task)
     require(tasks, "No applicable selected tasks")
     final_manifest, final_data = checked_directory(root, expected_manifest_sha256)
     require(manifest == final_manifest and data == final_data, "Dataset changed during loading")
-    item_fields = ("item_id", "source_case_idx", "type", "correct_ids")
-    claim_fields = ("claim_id", "group_id", "label", "answer", "clinical_text", "claim",
+    item_fields = ("item_id", "source_case_idx", "question_type", "correct_option_ids")
+    claim_fields = ("claim_id", "group_id", "label", "clinical_text", "claim_text",
                     "text_source_case_idx", "image_source_case_idx")
     return Dataset(
         FrozenInputs(tuple(tasks), canonical({**manifest, "@manifest": expected_manifest_sha256})),
@@ -280,11 +277,3 @@ def summarize(dataset, spec, documents):
     validate_binding(dataset, spec)
     return metrics.summarize_run(spec, documents, first_set=dataset.first_set,
                                  second_set=dataset.second_set)
-
-
-def analyze(dataset, spec, documents, **kwargs):
-    from benchmark.reporting import uncertainty
-
-    validate_binding(dataset, spec)
-    return uncertainty.analyze_run(spec, documents, first_set=dataset.first_set,
-                                   second_set=dataset.second_set, **kwargs)

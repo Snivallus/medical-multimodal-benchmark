@@ -19,7 +19,6 @@ from benchmark.evaluation import execution as ex
 from benchmark.evaluation.state import RunStore
 from benchmark.reporting import metrics
 from benchmark.data import prepare as rt
-from benchmark.reporting import uncertainty
 
 
 SCENARIOS = ("success", "mixed", "refusal", "parse_error", "truncated_unparseable", "technical_error")
@@ -134,12 +133,10 @@ def checked_context(path, metadata):
 
 
 def run(root, dataset, spec, *, scenario="success", management,
-        samples=uncertainty.DEFAULT_SAMPLES, seed=uncertainty.DEFAULT_SEED, should_stop=lambda: False):
+        should_stop=lambda: False):
     """Execute synthetic calls and save a locked, identity-bound report snapshot."""
     spec = copy.deepcopy(spec)
     root = Path(root).resolve()
-    rt.positive_int(samples)
-    rt.require(type(seed) is int and seed >= 0, "Invalid bootstrap seed")
     management = rt.management_settings(management)
     metadata = validate_binding(dataset, spec, scenario)
     context_file = rt.io_path(Path(root) / spec["experiment_id"] / (rt.fingerprint(spec) + ".context.json"))
@@ -152,14 +149,14 @@ def run(root, dataset, spec, *, scenario="success", management,
         checked_context(context_file, metadata)
         store = RunStore(root, spec, management=management)
         documents = metrics.result_documents(store)
-        analysis = ds.analyze(dataset, spec, documents, samples=samples, seed=seed)
+        summary = ds.summarize(dataset, spec, documents)
         report = {"schema": "benchmark-offline-report", "synthetic_only": True,
-                  "formal_model_evaluation": False, "context": metadata, "analysis": analysis}
-        # Keep earlier incomplete snapshots and different analysis settings.
-        name = "synthetic-" + analysis["analysis_identity_sha256"] + ".json"
+                  "formal_model_evaluation": False, "context": metadata, "summary": summary}
+        # Keep earlier incomplete snapshots and different summary contents.
+        name = "synthetic-" + rt.fingerprint(summary) + ".json"
         rt.atomic_json(store.path / name, report)
         return {"synthetic_only": True, "formal_model_evaluation": False,
-                "complete": analysis["complete"], "progress": store.progress(),
+                "complete": summary["complete"], "progress": store.progress(),
                 "run_identity_sha256": store.sha, "report": name}
 
 
@@ -189,8 +186,6 @@ def parser():
     result.add_argument("--max-pixels", type=int)
     result.add_argument("--retries", type=int, default=3, help="maximum attempts including first")
     result.add_argument("--timeout-s", type=int, default=30)
-    result.add_argument("--bootstrap-samples", type=int, default=uncertainty.DEFAULT_SAMPLES)
-    result.add_argument("--bootstrap-seed", type=int, default=uncertainty.DEFAULT_SEED)
     result.add_argument("--stop-file", action="append", type=Path, default=[])
     return result
 
@@ -217,7 +212,7 @@ def main(argv=None):
                          repeats=args.repeats, **git_state())
         result = run(output, data, spec, scenario=args.scenario,
                      management={"workers": 1, "retries": args.retries, "timeout_s": args.timeout_s},
-                     samples=args.bootstrap_samples, seed=args.bootstrap_seed, should_stop=stopped)
+                     should_stop=stopped)
         print(rt.canonical(result))
         return 0 if result["complete"] else 2
     except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError,

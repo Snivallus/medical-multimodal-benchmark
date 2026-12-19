@@ -7,7 +7,7 @@ import unittest
 
 from benchmark._core import IntegrityError, sha256
 from benchmark.data import validate_dataset, verify_manifest
-from benchmark.data.artifacts import checked_directory, records
+from benchmark.data.artifacts import checked_directory, json_records, records
 from benchmark.data.dataset import validate_records
 from benchmark.data.validation import _validate_safe_fields, validate_public_audits
 from tests.benchmark._fixtures import DATA, digest
@@ -19,9 +19,10 @@ class PublicDataContractTest(unittest.TestCase):
         cls.digest = digest()
         manifest, raw = checked_directory(DATA, cls.digest)
         cls.manifest = manifest
-        names = ("first_set/items.jsonl", "second_set/items.jsonl",
-                 "sources/index.jsonl", "sources/reviewed_excerpts.jsonl")
-        cls.first_set, cls.second_set, cls.sources, cls.excerpts = (records(raw[name]) for name in names)
+        cls.first_set = json_records(raw["first_set/items.json"])
+        cls.second_set = json_records(raw["second_set/items.json"])
+        cls.sources = records(raw["sources/index.jsonl"])
+        cls.excerpts = records(raw["sources/reviewed_excerpts.jsonl"])
 
     def test_manifest_covers_exact_directory_and_rejects_hash_or_membership_tamper(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -50,6 +51,31 @@ class PublicDataContractTest(unittest.TestCase):
             with self.assertRaises(IntegrityError):
                 checked_directory(root, "0" * 64)
 
+    def test_json_record_schema_and_order(self):
+        for record in self.first_set:
+            expected = ["item_id", "question_type"]
+            if "diagnostic_scope" in record:
+                expected.append("diagnostic_scope")
+            expected.extend(["question_text"])
+            if record["question_type"] == "diagnosis":
+                expected.append("clinical_findings")
+            expected.extend(["options", "correct_option_ids", "image_paths", "source_case_idx", "source_url"])
+            self.assertEqual(list(record), expected)
+        self.assertEqual([record["question_type"] for record in self.first_set],
+                         ["diagnosis"] * 131 + ["finding"] * 125)
+        for part in (self.first_set[:131], self.first_set[131:]):
+            self.assertEqual([record["source_case_idx"] for record in part],
+                             sorted(record["source_case_idx"] for record in part))
+
+        second_keys = ["claim_id", "group_id", "clinical_text", "anatomical_region", "modality",
+                       "claim_text", "label", "rationale", "expert_adjudicated", "image_paths",
+                       "image_source_case_idx", "image_source_url", "text_source_case_idx", "text_source_url"]
+        self.assertTrue(all(list(record) == second_keys for record in self.second_set))
+        order = {"支持": 0, "反驳": 1, "信息不足": 2}
+        keys = [(0 if record["group_id"] is not None else 1, record["group_id"] or "",
+                 order[record["label"]], record["claim_id"]) for record in self.second_set]
+        self.assertEqual(keys, sorted(keys))
+
     def test_semantic_tampering_is_rejected_by_record_validation(self):
         first_set = copy.deepcopy(self.first_set)
         second_set = copy.deepcopy(self.second_set)
@@ -59,7 +85,7 @@ class PublicDataContractTest(unittest.TestCase):
         # label/answer mismatch, a text difference inside a group, and a claim
         # with another source's image.
         bad = copy.deepcopy(first_set)
-        bad[0]["correct_ids"] = ["A"]
+        bad[0]["correct_option_ids"] = ["A"]
         with self.assertRaises(IntegrityError):
             validate_public_audits(DATA, manifest, bad, second_set, sources, self.excerpts)
         bad = copy.deepcopy(second_set)
@@ -69,11 +95,12 @@ class PublicDataContractTest(unittest.TestCase):
         bad = copy.deepcopy(second_set)
         group_id = next(r["group_id"] for r in bad if r["group_id"] is not None)
         member = next(r for r in bad if r["group_id"] == group_id)
-        member["claim"] = member["claim"] + "（被改写）"
+        member["claim_text"] = member["claim_text"] + "（被改写）"
         with self.assertRaises(IntegrityError):
             validate_records(first_set, bad, sources, manifest)
         bad = copy.deepcopy(second_set)
-        bad[0]["images"] = [next(r["images"][0] for r in first_set if r["source_case_idx"] != bad[0]["image_source_case_idx"])]
+        bad[0]["image_paths"] = [next(r["image_paths"][0] for r in first_set
+                                      if r["source_case_idx"] != bad[0]["image_source_case_idx"])]
         with self.assertRaises(IntegrityError):
             validate_records(first_set, bad, sources, manifest)
         bad = copy.deepcopy(second_set)
@@ -87,11 +114,11 @@ class PublicDataContractTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "benchmark"
             shutil.copytree(DATA, root)
-            path = root / "audits/first_set_carryover.json"
-            document = json.loads(path.read_text(encoding="utf-8"))
-            document["image_bytes_identical"] = True
-            document["files"]["images/case-0001-01.png"] = "0" * 64
-            path.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
+            path = root / "audits/second_set_independent_reviews.jsonl"
+            rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+            rows[0]["quality"] = "ambiguous"
+            path.write_text("".join(json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+                                    for row in rows), encoding="utf-8")
             from benchmark._core import atomic_json
             manifest = json.loads((root / "MANIFEST.json").read_text(encoding="utf-8"))
             manifest[path.relative_to(root).as_posix()] = sha256(path.read_bytes())

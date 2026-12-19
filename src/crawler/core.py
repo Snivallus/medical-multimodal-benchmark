@@ -123,7 +123,7 @@ def build_plan(index_path) -> list[dict]:
 
 def _is_frozen_package(path: Path) -> bool:
     return all((path / name).is_file() for name in (
-        "MANIFEST.json", "first_set/items.jsonl", "second_set/items.jsonl", "sources/index.jsonl",
+        "MANIFEST.json", "first_set/items.json", "second_set/items.json", "sources/index.jsonl",
     ))
 
 

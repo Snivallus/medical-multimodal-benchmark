@@ -400,7 +400,7 @@ class CrawlBehaviorTest(unittest.TestCase):
             (package / "second_set").mkdir()
             (package / "sources").mkdir()
             (package / "MANIFEST.json").write_text("{}\n", encoding="utf-8")
-            for name in ("first_set/items.jsonl", "second_set/items.jsonl", "sources/index.jsonl"):
+            for name in ("first_set/items.json", "second_set/items.json", "sources/index.jsonl"):
                 (package / name).write_text("", encoding="utf-8")
             index = root / "outside" / "index.jsonl"
             index.parent.mkdir()
