@@ -16,4 +16,4 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["benchmark*", "crawler*"]
+include = ["benchmark*", "crawler*", "local_vlm_eval*"]

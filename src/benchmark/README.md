@@ -1,6 +1,6 @@
 # `benchmark`: 冻结数据的加载、评测与报告
 
-三个子包按功能划分; 各子包的 `__init__.py` 只导出下面列出的稳定入口. 其余带下划线的模块和函数是实现细节，不保证兼容. 代码不读取 dotenv，也不把来源、金标、审核记录或原始响应写入模型请求和运行日志.
+四个子包按功能划分; 各子包的 `__init__.py` 只导出下面列出的稳定入口. 其余带下划线的模块和函数是实现细节，不保证兼容. 代码不读取 dotenv，也不把来源、金标、审核记录或原始响应写入模型请求和运行日志.
 
 ## 环境与测试
 
@@ -12,7 +12,7 @@ python -m compileall -q src
 python -m unittest discover -s tests -t . -v
 ```
 
-测试只使用标准库 `unittest`，不需要模型服务. 完整校验会实际解码并重新编码 $261$ 张成品图.
+测试只使用标准库 `unittest`，不需要模型服务. 完整校验会实际解码并重新编码 $261$ 张成品图. 本地 GPU 托管是独立可选包 `local_vlm_eval`，不属于这里的安装依赖.
 
 ## `benchmark.data`
 
@@ -84,3 +84,21 @@ python -m benchmark.reporting.report \
 ```
 
 退出码 $0$ 表示完整，$2$ 表示不完整但已生成可检查的暂定报告，$1$ 表示输入或身份错误. 模拟运行生成的 `synthetic-*.json` 是合成报告，不是正式模型结果.
+
+## `benchmark.records`
+
+```python
+from benchmark.records import publish_run
+```
+
+`publish_run(dataset_root, expected_manifest_sha256, run, *, channel, batch=None, results_root=Path("evaluation_results"))` 重新校验一次已结束的本地运行，并一次写入可追踪的批次目录. 只接受完整三轮、非合成，且运行身份记录 `git.dirty=false` 的结果; 省略 `batch` 时选择下一个 `batch_n`，已有批次拒绝覆盖，失败不会留下半成品.
+
+每个 `<results_root>/<channel>/<model>/batch_n/` 含 `run_manifest.json`、批次 `report.json`，以及 `round_n/results.json` 和 `round_n/report.json`. `channel` 为 `cfff_api` 或 `local_vlm`; 单轮报告沿用完整报告 schema，但只含该轮且 `expected_rounds` 为 $1$. 格式与使用规则见 [评测记录说明](../../evaluation_results/README.md).
+
+CLI:
+
+```sh
+python -m benchmark.records.publish \
+  --dataset benchmark --manifest-sha256 <哈希> \
+  --run <运行身份目录> --channel cfff_api
+```
