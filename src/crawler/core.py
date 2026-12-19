@@ -655,9 +655,13 @@ def _fetch(session, url, limiter, *, timeout_s, retries, resolver, max_bytes,
                 break
             # Short waits keep the wake-up overshoot of OS timers bounded.
             finished = state.finished.wait(min(remaining, 0.01))
-        if not finished and not state.finished.is_set():
-            state.cancel()
-            finished = state.finished.wait(ABANDON_GRACE_S)
+        if not finished:
+            # The worker can finish between the last timed wait and this
+            # check. Carry that observation forward before marking it blocked.
+            finished = state.finished.is_set()
+            if not finished:
+                state.cancel()
+                finished = state.finished.wait(ABANDON_GRACE_S)
         if not finished and run_state is not None:
             # An injected/blocking transport that ignoring cancellation must not
             # be reused concurrently for another retry, fallback, or case.

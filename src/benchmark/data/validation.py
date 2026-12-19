@@ -63,7 +63,17 @@ def _validate_safe_fields(root, first_set, second_set):
 
 
 def validate_public_audits(root, manifest, first_set, second_set, sources, excerpts):
-    """Check the shipped audit evidence against the current typed records."""
+    """Check baseline history and, when present, successor review lineage."""
+    from benchmark.data.review import REVIEW_FILES, validate_successor_audits
+
+    if any("audits/" + name in manifest for name in REVIEW_FILES):
+        return validate_successor_audits(root, manifest, first_set, second_set, sources, excerpts,
+                                         validate_baseline_public_audits)
+    return validate_baseline_public_audits(root, manifest, first_set, second_set, sources, excerpts)
+
+
+def validate_baseline_public_audits(root, manifest, first_set, second_set, sources, excerpts):
+    """Check immutable historical construction evidence against baseline rows."""
     require({"audits/" + name for name in AUDIT_FILES} <= set(manifest), "Missing public audit evidence")
     audit = _load_audits(Path(root), manifest)
 

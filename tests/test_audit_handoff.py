@@ -25,8 +25,9 @@ class AuditHandoffTests(unittest.TestCase):
         cls.second_blind = jsonl(AUDITS / "second_set_initial_blind_reviews.jsonl")
         cls.self_reviews = jsonl(AUDITS / "second_set_self_reviews.jsonl")
         cls.group_reviews = jsonl(AUDITS / "second_set_initial_group_reviews.jsonl")
-        cls.second_items = {row["claim_id"]: row for row in
-                            jsonl(ROOT / "benchmark" / "second_set" / "items.jsonl")}
+        baseline = AUDITS / "second_set_pre_review_items.jsonl"
+        second_path = baseline if baseline.exists() else ROOT / "benchmark/second_set/items.jsonl"
+        cls.second_items = {row["claim_id"]: row for row in jsonl(second_path)}
 
     def test_ledger_is_lossless_event_projection(self):
         self.assertEqual(len(self.ledger), len({row["event_id"] for row in self.ledger}))

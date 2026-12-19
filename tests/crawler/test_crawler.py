@@ -6,7 +6,7 @@ import tempfile
 import threading
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from crawler import CrawlerError, build_plan, crawl, load_index
 
@@ -717,6 +717,27 @@ class CrawlBehaviorTest(unittest.TestCase):
             for number in (2, 3):
                 self.assertEqual(manifest["cases"][str(number)]["page_errors"][0]["attempts"],
                                  [{"attempt": 1, "error": "request_timeout"}])
+
+    def test_worker_completed_at_deadline_does_not_block_later_cases(self):
+        import crawler.core as core
+
+        state = core._AttemptState(0.1)
+        state.finished = Mock()
+        # The timed wait expires; the worker publishes before the next check.
+        state.finished.is_set.side_effect = [False, True]
+        state.outcome = {"ok": False, "error": {"error": "request_timeout"}, "retry": True}
+        run_state = core._RunState()
+        with patch.object(core, "_AttemptState", return_value=state), \
+                patch.object(core.threading, "Thread") as thread:
+            result = core._fetch(FakeSession({}), "https://deadline.test/page", None,
+                                 timeout_s=0.1, retries=1, resolver=public_resolver,
+                                 max_bytes=1024, clock=Mock(side_effect=[0.0, 0.2]),
+                                 run_state=run_state)
+        self.assertEqual(result[-1], [{"error": "request_timeout", "attempt": 1}])
+        self.assertFalse(run_state.blocked)
+        self.assertFalse(state.abort.is_set())
+        state.finished.wait.assert_not_called()
+        thread.return_value.start.assert_called_once()
 
     def test_resolver_crossing_deadline_does_not_enter_limiter_wait_or_abort_the_crawl(self):
         with tempfile.TemporaryDirectory() as temp:
