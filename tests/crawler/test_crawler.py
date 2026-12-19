@@ -1,8 +1,12 @@
 import hashlib
 import json
 from pathlib import Path
+from contextlib import nullcontext
 import tempfile
+import threading
+import time
 import unittest
+from unittest.mock import patch
 
 from crawler import CrawlerError, build_plan, crawl, load_index
 
@@ -25,6 +29,36 @@ class FakeResponse:
         self.content = content
         self.url = url
         self.headers = headers or {}
+
+
+class SlowStreamResponse(FakeResponse):
+    """Emit small chunks often enough for an idle timeout, but never finish in budget."""
+
+    def __init__(self, status=200, content=b"", url=None, headers=None, *, delay=0.012, chunks=30):
+        super().__init__(status, content, url, headers)
+        self.delay = delay
+        self.chunks = chunks
+        self.closed = False
+
+    def iter_content(self, chunk_size=64 * 1024):
+        for _ in range(self.chunks):
+            time.sleep(self.delay)
+            if self.closed:
+                return
+            yield b"<html>partial"
+
+    def close(self):
+        self.closed = True
+
+
+class CloseAdvancesResponse(FakeResponse):
+    def __init__(self, status, content, url, clock, *, advance):
+        super().__init__(status, content, url)
+        self.clock = clock
+        self.advance = advance
+
+    def close(self):
+        self.clock[0] += self.advance
 
 
 class FakeSession:
@@ -455,6 +489,402 @@ class CrawlBehaviorTest(unittest.TestCase):
             self.assertEqual(after["page"], before["page"])
             self.assertEqual(after["images"], before["images"])
             self.assertEqual(after["last_refresh_status"], "partial")
+
+    def test_soft_404_falls_back_to_other_candidate_without_retrying_missing_page(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            missing = b"<html><head><title>404 Not Found</title></head><body><h1>404</h1></body></html>"
+            article = b"<html><title>Case report</title><body><p>A clinical report.</p><img src='/i.png'></body></html>"
+            rows = [{"case_idx": 1, "retrieved_url": "https://soft.test/missing",
+                     "source_url": "https://soft.test/article", "html_sha256": sha(missing)}]
+            _, index = write_index(root, rows)
+            session = FakeSession({
+                "https://soft.test/missing": FakeResponse(200, missing, headers={"Content-Type": "text/html"}),
+                "https://soft.test/article": FakeResponse(200, article),
+                "https://soft.test/i.png": FakeResponse(200, b"image"),
+            })
+            output = root / "out"
+            result = crawl(index, output, session=session, retries=3, min_interval_s=0,
+                           resolver=public_resolver)
+            self.assertEqual(result["status"], "complete")
+            self.assertEqual([url for url, _ in session.calls],
+                             ["https://soft.test/missing", "https://soft.test/article", "https://soft.test/i.png"])
+            entry = json.loads((output / "manifest.json").read_text(encoding="utf-8"))["cases"]["1"]
+            self.assertTrue(entry["page"]["fallback_used"])
+            self.assertEqual(entry["page"]["url"], "https://soft.test/article")
+            self.assertEqual((output / entry["page"]["path"]).read_bytes(), article)
+            self.assertNotIn("404 Not Found", (output / "manifest.json").read_text(encoding="utf-8"))
+
+    def test_short_articles_with_login_modals_or_semantic_header_forms_are_not_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            article = ("<html><head><title>临床摘要</title></head><body><article><h1>临床摘要</h1>"
+                       "<p>患者男，56 岁，因胸痛入院；心电图显示 ST 段抬高，接受急诊血运重建后恢复良好。</p>"
+                       "<p>随访三个月，未发生主要不良心血管事件。</p></article>"
+                       "<div class='login-modal'><h3>请先登录</h3><form><input name='user'>"
+                       "<input type='password'><button>登录</button></form></div></body></html>").encode()
+            semantic_header = ("<html><head><title>临床摘要</title></head><body><header><h3>用户登录</h3>"
+                               "<form>用户名、密码、登录、忘记密码、注册<input type='password'></form></header>"
+                               "<main><article><h1>临床摘要</h1><p>患者男，56岁，胸痛入院，接受急诊血运重建后"
+                               "恢复良好，随访三个月无主要不良心血管事件。</p></article></main>"
+                               "</body></html>").encode()
+            div_article = ("<html><head><title>临床摘要</title></head><body><header><h3>用户登录</h3>"
+                           "<form>用户名、密码、登录、忘记密码、注册<input type='password'></form></header>"
+                           "<div class='article-content'><h1>临床摘要</h1><p>患者男，56岁，胸痛入院，"
+                           "接受急诊血运重建后恢复良好，随访三个月无主要不良心血管事件。</p></div>"
+                           "</body></html>").encode()
+            rows = [{"case_idx": 1, "retrieved_url": "https://abstract.test/short",
+                     "source_url": "https://abstract.test/short", "html_sha256": sha(article)},
+                    {"case_idx": 2, "retrieved_url": "https://abstract.test/header",
+                     "source_url": "https://abstract.test/header", "html_sha256": sha(semantic_header)},
+                    {"case_idx": 3, "retrieved_url": "https://abstract.test/div",
+                     "source_url": "https://abstract.test/div", "html_sha256": sha(div_article)}]
+            _, index = write_index(root, rows)
+            output = root / "out"
+            result = crawl(index, output, session=FakeSession({
+                "https://abstract.test/short": FakeResponse(200, article),
+                "https://abstract.test/header": FakeResponse(200, semantic_header),
+                "https://abstract.test/div": FakeResponse(200, div_article),
+            }), retries=1, min_interval_s=0, resolver=public_resolver)
+            self.assertEqual(result["status"], "complete")
+            cases = json.loads((output / "manifest.json").read_text(encoding="utf-8"))["cases"]
+            self.assertEqual((cases["1"]["status"], cases["1"]["page"]["sha256"]), ("ok", sha(article)))
+            self.assertEqual((cases["2"]["status"], cases["2"]["page"]["sha256"]),
+                             ("ok", sha(semantic_header)))
+            self.assertEqual((cases["3"]["status"], cases["3"]["page"]["sha256"]),
+                             ("ok", sha(div_article)))
+
+    def test_login_page_with_long_navigation_and_footer_is_still_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            footer = "<div class='site-footer'>" + "版权所有，保留一切权利。" * 80 + "</div>"
+            navigation = "<header><nav>" + "<a>首页</a>" * 40 + "</nav></header>"
+            form = ("<form><label>用户名<input name='user'></label><label>密码"
+                    "<input type='password'></label><button>登录</button></form>")
+            login = ("<html><head><title>用户登录 - 医学期刊</title></head><body>" + navigation +
+                     "<main><h1>用户登录</h1>" + form + "</main>" + footer + "</body></html>").encode()
+            rows = [{"case_idx": 1, "retrieved_url": "https://login.test/account",
+                     "source_url": "https://login.test/account"}]
+            _, index = write_index(root, rows)
+            output = root / "out"
+            result = crawl(index, output, session=FakeSession({
+                "https://login.test/account": FakeResponse(200, login),
+            }), retries=1, min_interval_s=0, resolver=public_resolver)
+            self.assertEqual((result["status"], result["attempted_failed"]), ("incomplete", 1))
+            entry = json.loads((output / "manifest.json").read_text(encoding="utf-8"))["cases"]["1"]
+            self.assertEqual(entry["page_errors"][0]["attempts"],
+                             [{"attempt": 1, "error": "soft_404", "status": 200, "kind": "login_required"}])
+            self.assertFalse((output / "pages").exists())
+
+    def test_200_login_and_error_pages_are_rejected_but_article_text_is_not_a_keyword_match(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            login = ("<html><head><title>用户登录</title></head><body><h1>账号登录</h1>"
+                     "<form><input name='user'><input type='password'><button>登录</button></form></body></html>").encode()
+            denied = b"<html><head><title>403 Forbidden</title></head><body><h1>Access denied</h1></body></html>"
+            server_error = b"<html><head><title>\xe7\xb3\xbb\xe7\xbb\x9f\xe9\x94\x99\xe8\xaf\xaf</title></head><body></body></html>"
+            plain_not_found = b"<html><head><title>Not Found</title></head><body><h1>Not Found</h1></body></html>"
+            reversed_missing = "<html><body><h1>抱歉，找不到您要的页面</h1></body></html>".encode()
+            benign = ("<html><head><title>临床研究：404 例患者分析</title></head><body>"
+                      "<header><h3>用户登录</h3><form><input name='user'><input type='password'>"
+                      "<button>登录</button></form></header><main><article>"
+                      "<h1>临床研究：404 例患者分析</h1>"
+                      "<p>研究共纳入 404 例患者，登录数据库后进行统计分析。</p><p>404</p>"
+                      + "<p>患者中 120 例完成了随访，研究期间无严重不良事件。</p>" * 30
+                      + "<img src='/figure.png'></article></main></body></html>").encode()
+            rejected_image_page = b"<html><body><p>Valid report.</p><img src='/login.png'></body></html>"
+            rows = [
+                {"case_idx": 1, "retrieved_url": "https://soft.test/login",
+                 "source_url": "https://soft.test/login"},
+                {"case_idx": 2, "retrieved_url": "https://soft.test/forbidden",
+                 "source_url": "https://soft.test/forbidden"},
+                {"case_idx": 3, "retrieved_url": "https://soft.test/error",
+                 "source_url": "https://soft.test/error"},
+                {"case_idx": 4, "retrieved_url": "https://soft.test/article",
+                 "source_url": "https://soft.test/article"},
+                {"case_idx": 5, "retrieved_url": "https://soft.test/image-page",
+                 "source_url": "https://soft.test/image-page"},
+                {"case_idx": 6, "retrieved_url": "https://soft.test/plain",
+                 "source_url": "https://soft.test/plain"},
+                {"case_idx": 7, "retrieved_url": "https://soft.test/chinese",
+                 "source_url": "https://soft.test/chinese"},
+            ]
+            _, index = write_index(root, rows)
+            session = FakeSession({
+                "https://soft.test/login": FakeResponse(200, login),
+                "https://soft.test/forbidden": FakeResponse(200, denied),
+                "https://soft.test/error": FakeResponse(200, server_error),
+                "https://soft.test/article": FakeResponse(200, benign),
+                "https://soft.test/figure.png": FakeResponse(200, b"figure"),
+                "https://soft.test/image-page": FakeResponse(200, rejected_image_page),
+                "https://soft.test/login.png": FakeResponse(200, login),
+                "https://soft.test/plain": FakeResponse(200, plain_not_found),
+                "https://soft.test/chinese": FakeResponse(200, reversed_missing),
+            })
+            output = root / "out"
+            result = crawl(index, output, session=session, retries=3, min_interval_s=0,
+                           resolver=public_resolver)
+            self.assertEqual((result["status"], result["attempted_ok"], result["attempted_partial"],
+                              result["attempted_failed"]), ("incomplete", 1, 1, 5))
+            manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+            cases = manifest["cases"]
+            self.assertEqual(cases["1"]["status"], "failed")
+            self.assertEqual(cases["1"]["page_errors"][0]["attempts"],
+                             [{"attempt": 1, "error": "soft_404", "status": 200, "kind": "login_required"}])
+            self.assertEqual(cases["2"]["page_errors"][0]["attempts"],
+                             [{"attempt": 1, "error": "soft_404", "status": 200, "kind": "access_denied"}])
+            self.assertEqual(cases["3"]["page_errors"][0]["attempts"],
+                             [{"attempt": attempt, "error": "soft_404", "status": 200, "kind": "error_page"}
+                              for attempt in (1, 2, 3)])
+            for case, kind in (("6", "not_found"), ("7", "not_found")):
+                self.assertEqual(cases[case]["page_errors"][0]["attempts"],
+                                 [{"attempt": 1, "error": "soft_404", "status": 200, "kind": kind}])
+            self.assertEqual(cases["4"]["status"], "ok")
+            self.assertEqual(cases["4"]["page"]["sha256"], sha(benign))
+            self.assertEqual(cases["5"]["status"], "partial")
+            self.assertEqual(cases["5"]["images"], [])
+            self.assertEqual(cases["5"]["image_errors"][0]["attempts"],
+                             [{"attempt": 1, "error": "soft_404", "status": 200, "kind": "login_required"}])
+            self.assertFalse(cases["5"]["image_errors"][0]["permanent"])
+            called = [url for url, _ in session.calls]
+            self.assertEqual(called.count("https://soft.test/login"), 1)
+            self.assertEqual(called.count("https://soft.test/forbidden"), 1)
+            self.assertEqual(called.count("https://soft.test/error"), 3)
+            self.assertEqual(called.count("https://soft.test/login.png"), 1)
+            self.assertFalse((output / "pages" / (sha(login) + ".html")).exists())
+            self.assertEqual(len(list((output / "pages").glob("*.html"))), 2)
+            self.assertEqual(len(list((output / "images").glob("*.bin"))), 1)
+
+    def test_timeout_bounds_retries_with_slow_headers_not_just_each_socket_read(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            rows = [{"case_idx": 1, "retrieved_url": "https://slow.test/page",
+                     "source_url": "https://slow.test/page"}]
+            _, index = write_index(root, rows)
+
+            def slow(url):
+                time.sleep(0.08)
+                return FakeResponse(200, b"<html>too late</html>")
+
+            session = FakeSession({"https://slow.test/page": slow})
+            started = time.monotonic()
+            result = crawl(index, root / "out", session=session, timeout_s=0.04, retries=2,
+                           min_interval_s=0, resolver=public_resolver)
+            elapsed = time.monotonic() - started
+            self.assertEqual(result["status"], "incomplete")
+            self.assertEqual(len(session.calls), 2)
+            self.assertLess(elapsed, 0.4)
+            manifest = json.loads((root / "out/manifest.json").read_text(encoding="utf-8"))
+            attempts = manifest["cases"]["1"]["page_errors"][0]["attempts"]
+            self.assertEqual(attempts, [{"attempt": 1, "error": "request_timeout"},
+                                        {"attempt": 2, "error": "request_timeout"}])
+            self.assertFalse((root / "out/pages").exists())
+
+    def test_timeout_interrupts_streaming_chunks_whose_each_delay_fits_an_idle_timeout(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            rows = [{"case_idx": 1, "retrieved_url": "https://trickle.test/page",
+                     "source_url": "https://trickle.test/page"}]
+            _, index = write_index(root, rows)
+            response = SlowStreamResponse(200)
+            started = time.monotonic()
+            result = crawl(index, root / "out", session=FakeSession({"https://trickle.test/page": response}),
+                           timeout_s=0.06, retries=1, min_interval_s=0, resolver=public_resolver)
+            elapsed = time.monotonic() - started
+            self.assertEqual(result["status"], "incomplete")
+            self.assertLess(elapsed, 0.3)
+            self.assertTrue(response.closed)
+            manifest = json.loads((root / "out/manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["cases"]["1"]["page_errors"][0]["attempts"],
+                             [{"attempt": 1, "error": "request_timeout"}])
+
+    def test_politeness_wait_is_cancellable_at_the_total_deadline_without_aborting_later_cases(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            rows, routes = [], {}
+            for number in (1, 2, 3):
+                url = f"https://polite.test/{number}"
+                rows.append({"case_idx": number, "retrieved_url": url, "source_url": url})
+                routes[url] = FakeResponse(200, f"<html><p>Report {number}.</p></html>".encode())
+            _, index = write_index(root, rows)
+            result = crawl(index, root / "out", session=FakeSession(routes), timeout_s=0.03,
+                           retries=1, min_interval_s=0.12, resolver=public_resolver)
+            self.assertEqual((result["status"], result["attempted"], result["aborted"]),
+                             ("incomplete", 3, None))
+            self.assertEqual((result["ok_cases"], result["failed_cases"], result["missing_cases"]),
+                             (1, 2, 0))
+            manifest = json.loads((root / "out/manifest.json").read_text(encoding="utf-8"))
+            for number in (2, 3):
+                self.assertEqual(manifest["cases"][str(number)]["page_errors"][0]["attempts"],
+                                 [{"attempt": 1, "error": "request_timeout"}])
+
+    def test_resolver_crossing_deadline_does_not_enter_limiter_wait_or_abort_the_crawl(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            rows, routes = [], {}
+            for number in (1, 2, 3):
+                url = f"https://resolve-polite.test/{number}"
+                rows.append({"case_idx": number, "retrieved_url": url, "source_url": url})
+                routes[url] = FakeResponse(200, f"<html><p>Report {number}.</p></html>".encode())
+            _, index = write_index(root, rows)
+            calls = []
+
+            def slow_second_resolution(host, port):
+                calls.append(host)
+                if len(calls) == 2:
+                    time.sleep(0.07)
+                return ["93.184.216.34"]
+
+            result = crawl(index, root / "out", session=FakeSession(routes), timeout_s=0.04,
+                           retries=1, min_interval_s=0.12, resolver=slow_second_resolution)
+            self.assertEqual((result["status"], result["attempted"], result["aborted"]),
+                             ("incomplete", 3, None))
+            self.assertEqual(result["missing_cases"], 0)
+            self.assertIn(result["failed_cases"], (1, 2))
+            manifest = json.loads((root / "out/manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["cases"]["2"]["page_errors"][0]["attempts"],
+                             [{"attempt": 1, "error": "request_timeout"}])
+
+    def test_uncooperative_transport_stops_the_run_without_overlapping_retries_or_cases(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            rows = [{"case_idx": 1, "retrieved_url": "https://blocked.test/a",
+                     "source_url": "https://blocked.test/a"},
+                    {"case_idx": 2, "retrieved_url": "https://blocked.test/b",
+                     "source_url": "https://blocked.test/b"}]
+            _, index = write_index(root, rows)
+            release = threading.Event()
+            self.addCleanup(release.set)
+
+            def block(url):
+                release.wait(1)
+                return FakeResponse(200, b"<html>released much later</html>")
+
+            session = FakeSession({"https://blocked.test/a": block, "https://blocked.test/b": block})
+            started = time.monotonic()
+            result = crawl(index, root / "out", session=session, timeout_s=0.03, retries=3,
+                           min_interval_s=0, resolver=public_resolver)
+            elapsed = time.monotonic() - started
+            self.assertEqual((result["status"], result["aborted"], result["attempted"],
+                              result["missing_cases"]), ("incomplete", "request_timeout", 1, 1))
+            self.assertEqual(len(session.calls), 1)
+            self.assertLess(elapsed, 0.3)
+            manifest = json.loads((root / "out/manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(set(manifest["cases"]), {"1"})
+            self.assertEqual(manifest["cases"]["1"]["page_errors"][0]["attempts"],
+                             [{"attempt": 1, "error": "request_timeout"}])
+
+    def test_results_published_after_the_deadline_are_normalized_to_timeout(self):
+        for phase in ("http-status", "close", "classification"):
+            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                rows = [{"case_idx": 1, "retrieved_url": "https://late.test/page",
+                         "source_url": "https://late.test/page"}]
+                _, index = write_index(root, rows)
+                now = [0.0]
+                session = FakeSession({})
+                if phase == "http-status":
+                    session.routes["https://late.test/page"] = lambda url: (
+                        now.__setitem__(0, now[0] + 0.2) or FakeResponse(404))
+                elif phase == "close":
+                    session.routes["https://late.test/page"] = CloseAdvancesResponse(
+                        200, b"<html>valid before cleanup</html>", None, now, advance=0.2)
+                else:
+                    session.routes["https://late.test/page"] = FakeResponse(200, b"<html>valid body</html>")
+                context = (patch("crawler.core._soft_404_kind",
+                                 side_effect=lambda response, body: now.__setitem__(0, now[0] + 0.2))
+                           if phase == "classification" else nullcontext())
+                with context:
+                    result = crawl(index, root / "out", session=session, timeout_s=0.05, retries=1,
+                                   min_interval_s=0, clock=lambda: now[0], resolver=public_resolver)
+                self.assertEqual(result["status"], "incomplete")
+                manifest = json.loads((root / "out/manifest.json").read_text(encoding="utf-8"))
+                self.assertEqual(manifest["cases"]["1"]["page_errors"][0]["attempts"],
+                                 [{"attempt": 1, "error": "request_timeout"}])
+                self.assertIsNone(manifest["cases"]["1"]["page"])
+                self.assertFalse((root / "out/pages").exists())
+
+    def test_html_login_pages_are_rejected_at_image_urls_even_with_non_html_content_types(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            login = (b"<html><head><title>Sign in</title></head><body><h1>Sign in</h1>"
+                     b"<form><input type='password'><button>Sign in</button></form></body></html>")
+            image_urls = [
+                ("https://mime.test/a.png", {"Content-Type": "image/png"}),
+                ("https://mime.test/b.bin", {"Content-Type": "application/octet-stream"}),
+                ("https://mime.test/c.txt", {"Content-Type": "text/plain"}),
+                ("https://mime.test/d", {}),
+            ]
+            html = ("<html><body><p>Accepted report.</p>" +
+                    "".join("<img src='" + url + "'>" for url, _ in image_urls) + "</body></html>").encode()
+            rows = [{"case_idx": 1, "retrieved_url": "https://mime.test/page",
+                     "source_url": "https://mime.test/page", "html_sha256": sha(html)}]
+            _, index = write_index(root, rows)
+            routes = {"https://mime.test/page": FakeResponse(200, html)}
+            routes.update({url: FakeResponse(200, login, headers=headers) for url, headers in image_urls})
+            output = root / "out"
+            result = crawl(index, output, session=FakeSession(routes), retries=3,
+                           min_interval_s=0, resolver=public_resolver)
+            self.assertEqual((result["status"], result["attempted_partial"]), ("incomplete", 1))
+            entry = json.loads((output / "manifest.json").read_text(encoding="utf-8"))["cases"]["1"]
+            self.assertEqual(entry["status"], "partial")
+            self.assertEqual(entry["images"], [])
+            self.assertEqual(len(entry["image_errors"]), 4)
+            for error in entry["image_errors"]:
+                self.assertEqual(error["attempts"],
+                                 [{"attempt": 1, "error": "soft_404", "status": 200, "kind": "login_required"}])
+            self.assertFalse((output / "images").exists())
+
+    def test_status_prefixed_and_site_suffixed_error_titles_are_classified(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            titles = [("502 Bad Gateway - Example", "error_page"),
+                      ("500 Internal Server Error", "error_page"),
+                      ("404 Not Found - Example Site", "not_found"),
+                      ("403 Forbidden - Example Site", "access_denied")]
+            rows, routes = [], {}
+            for number, (title, _) in enumerate(titles, 1):
+                url = f"https://title.test/{number}"
+                rows.append({"case_idx": number, "retrieved_url": url, "source_url": url})
+                routes[url] = FakeResponse(200, f"<html><title>{title}</title></html>".encode())
+            _, index = write_index(root, rows)
+            result = crawl(index, root / "out", session=FakeSession(routes), retries=1,
+                           min_interval_s=0, resolver=public_resolver)
+            self.assertEqual((result["status"], result["attempted_failed"]), ("incomplete", 4))
+            manifest = json.loads((root / "out/manifest.json").read_text(encoding="utf-8"))
+            for number, (_, kind) in enumerate(titles, 1):
+                self.assertEqual(manifest["cases"][str(number)]["page_errors"][0]["attempts"][0],
+                                 {"error": "soft_404", "status": 200, "kind": kind, "attempt": 1})
+
+    def test_redirect_hops_share_the_wall_clock_budget(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            rows = [{"case_idx": 1, "retrieved_url": "https://redirect.test/a",
+                     "source_url": "https://redirect.test/a"}]
+            _, index = write_index(root, rows)
+            now = [0.0]
+
+            def clock():
+                return now[0]
+
+            def first(url):
+                now[0] += 0.04
+                return FakeResponse(302, b"", headers={"Location": "/b"})
+
+            def second(url):
+                now[0] += 0.04
+                return FakeResponse(200, b"<html>too late</html>")
+
+            session = FakeSession({"https://redirect.test/a": first, "https://redirect.test/b": second})
+            result = crawl(index, root / "out", session=session, timeout_s=0.05, retries=1,
+                           min_interval_s=0, clock=clock, resolver=public_resolver)
+            self.assertEqual(result["status"], "incomplete")
+            self.assertEqual([url for url, _ in session.calls],
+                             ["https://redirect.test/a", "https://redirect.test/b"])
+            manifest = json.loads((root / "out/manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["cases"]["1"]["page_errors"][0]["attempts"],
+                             [{"attempt": 1, "error": "request_timeout"}])
+            self.assertFalse((root / "out/pages").exists())
 
 
 if __name__ == "__main__":

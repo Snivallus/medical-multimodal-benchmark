@@ -46,7 +46,7 @@ python -m benchmark.reporting.report --help
 python -m crawler fetch --index benchmark/sources/index.jsonl --output .tmp/raw-evidence
 ```
 
-爬虫优先请求索引的 `retrieved_url`，失败回退 `source_url`，把 HTTP 内容解码后的页面和图片字节写入独立的内容寻址目录，并保存抓取清单。它支持同主机限速、超时/重试、流式大小上限和断点续跑；续跑前会重新核对已完成证据的哈希，页面哈希不同会记录 `changed=true`，不覆盖旧证据或伪造同一字节。它不修改 `benchmark`，不做筛选或造题。详细字段与选项见 [爬虫说明](src/crawler/README.md)。
+爬虫优先请求索引的 `retrieved_url`，失败时回退 `source_url`，把 HTTP 内容解码后的页面和图片字节写入独立的内容寻址目录，并保存抓取清单。它支持同主机限速、每次请求尝试的总墙钟截止与重试、流式大小上限、基于页面文案/登录控件的 HTTP 200 软 404 拒绝，以及断点续跑；续跑前会重新核对已完成证据的哈希，页面哈希不同会记录 `changed=true`，不覆盖旧证据或伪造同一字节。它不修改 `benchmark`，不做筛选或造题。软 404 是启发式而非绝对保证；详细字段、限制与选项见 [爬虫说明](src/crawler/README.md)。
 
 接口、指标和运行身份的细节见 [源码说明](src/benchmark/README.md) 与 [格式说明](benchmark/format.md)。默认 3 轮，Bootstrap 默认 10,000 次；真实缺类 F1 为 N/A，技术缺失不缩组、不冒充终态错误。
 
