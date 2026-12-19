@@ -33,30 +33,39 @@ AUDIT_FILES = (
 )
 
 
-def _json(path: Path):
-    try:
-        return strict_json(path.read_bytes())
-    except (OSError, ValueError, TypeError, RecursionError) as exc:
-        raise IntegrityError("Unreadable audit document") from exc
-
-
-def _rows(path: Path):
-    return records(path.read_bytes())
-
-
-def _load_audits(root: Path):
+def _load_audits(root: Path, manifest):
     audits = root / "audits"
     values = {}
     for name in AUDIT_FILES:
         path = audits / name
-        values[name] = _rows(path) if name.endswith(".jsonl") else _json(path)
+        try:
+            raw = path.read_bytes()
+        except OSError as exc:
+            raise IntegrityError("Unreadable audit document") from exc
+        require(manifest.get("audits/" + name) == sha256(raw), "Audit evidence differs from manifest")
+        try:
+            values[name] = records(raw) if name.endswith(".jsonl") else strict_json(raw)
+        except (ValueError, TypeError, RecursionError) as exc:
+            raise IntegrityError("Unreadable audit document") from exc
     return values
+
+
+def _validate_safe_fields(root, first_set, second_set):
+    """Check the complete prompt projection, including fields unused by scoring."""
+    from benchmark.data import prepare as runtime
+
+    for record in first_set:
+        runtime.prepare_task(record, "first_set", "clinical_only", root)
+        if record.get("type") == "diagnosis":
+            runtime.prepare_task(record, "first_set", "clinical_findings", root)
+    for record in second_set:
+        runtime.prepare_task(record, "second_set", "clinical_only", root)
 
 
 def validate_public_audits(root, manifest, first_set, second_set, sources, excerpts):
     """Check the shipped audit evidence against the current typed records."""
     require({"audits/" + name for name in AUDIT_FILES} <= set(manifest), "Missing public audit evidence")
-    audit = _load_audits(Path(root))
+    audit = _load_audits(Path(root), manifest)
 
     # Dataset-level counts are part of this public release's contract.
     require(len(first_set) == 256 and len(second_set) == 543, "Unexpected set sizes")
@@ -211,16 +220,20 @@ def validate_public_audits(root, manifest, first_set, second_set, sources, excer
     require(legacy_reviewed == scope["second_set_independently_reviewed_records"] == 74 and
             new_self_reviewed == scope["second_set_new_self_reviewed_records"] == 469,
             "Review coverage count mismatch")
+    legacy_ids = {record["claim_id"] for record in second_set
+                  if any(row["version"] != "initial_superseded" and
+                         record["claim_id"] in row["claim_ids"] for row in blind)}
+    new_ids = {record["claim_id"] for record in second_set} - legacy_ids
     require(scope["second_set_new_records_independent_blind_review"] == 0 and
-            set(self_by_id) == {record["claim_id"] for record in second_set} - {
-                record["claim_id"] for record in second_set
-                if any(row["version"] != "initial_superseded" and record["claim_id"] in row["claim_ids"]
-                       for row in blind)},
+            set(self_by_id) == new_ids,
             "Self-review population differs from unreviewed new claims")
 
     group_audits = audit["second_set_initial_group_reviews.jsonl"]
     reviewed_groups = {group_id for row in group_audits for group_id in row["review"].get("groups", {})}
-    require(set(grouped) <= reviewed_groups, "Missing group review")
+    reviewed_records = {claim for row in group_audits for claim in row["review"].get("record_ids", [])}
+    require(len(group_audits) == 64 and reviewed_groups == set(grouped) and
+            reviewed_records == {record["claim_id"] for record in second_set},
+            "Incomplete group review coverage")
     initial_coverage = audit["second_set_initial_coverage.json"]
     require(any(entry.get("unit") == "group-0001" for entry in initial_coverage["groups"]),
             "Initial coverage lacks public group identifiers")
@@ -239,6 +252,23 @@ def validate_public_audits(root, manifest, first_set, second_set, sources, excer
             {record["claim_id"] for record in second_set}, "Completion ledger references a non-final claim")
     require({row["group_id"] for row in referenced if row["group_id"] is not None} <= set(grouped),
             "Completion ledger references an unknown group")
+    ledger_counts = Counter(claim for row in referenced for claim in row["claim_ids"])
+    require(set(ledger_counts) == new_ids and all(count == 1 for count in ledger_counts.values()),
+            "Completion ledger does not cover every new claim exactly once")
+    claim_groups = {record["claim_id"]: record.get("group_id") for record in second_set}
+    require(all(claim_groups[claim] == row["group_id"]
+                for row in referenced for claim in row["claim_ids"]),
+            "Completion ledger group reference differs from final claims")
+    legacy_groups = {claim_groups[claim] for claim in legacy_ids if claim_groups[claim] is not None}
+    new_groups = set(grouped) - legacy_groups
+    require(summary.get("legacy_groups") == len(legacy_groups) and
+            summary.get("new_groups") == len(new_groups),
+            "Completion summary group lineage differs from final claims")
+    group_sequences = sorted(int(group.split("-", 1)[1]) for group in new_groups)
+    require(summary.get("new_numbering") == {
+        "first_sequence": group_sequences[0], "last_sequence": group_sequences[-1],
+        "next_sequence": group_sequences[-1] + 1,
+    }, "Completion summary new-group numbering differs from final group IDs")
     deleted_sets = audit["second_set_deleted_claims.jsonl"]
     deleted = [row for group in deleted_sets for row in group["deletions"]]
     require(len(deleted) == 3 and all(row["claim_id"].startswith("deleted-claim-") for row in deleted) and
@@ -256,16 +286,20 @@ def validate_dataset(root, expected_manifest_sha256=None):
 
     root = Path(root).resolve()
     manifest_path = root / "MANIFEST.json"
-    digest = expected_manifest_sha256 or sha256(manifest_path.read_bytes())
+    digest = (sha256(manifest_path.read_bytes()) if expected_manifest_sha256 is None
+              else expected_manifest_sha256)
     manifest, data = checked_directory(root, digest)
     first_set, second_set, source_index, excerpts = (records(data[name]) for name in (
         "first_set/items.jsonl", "second_set/items.jsonl", "sources/index.jsonl", "sources/reviewed_excerpts.jsonl"))
     validate_records(first_set, second_set, source_index, manifest)
     audit_summary = validate_public_audits(root, manifest, first_set, second_set, source_index, excerpts)
+    _validate_safe_fields(root, first_set, second_set)
     settings = rt.image_settings()
     for image in sorted(name for name in manifest if name.startswith("images/")):
         _, identity = rt.encode_image(root, image, settings)
         require(identity["source_sha256"] == manifest[image], "Image changed during decoding")
+    final_manifest, _ = checked_directory(root, digest)
+    require(final_manifest == manifest, "Dataset changed during validation")
     return {"status": "benchmark_verified", "manifest_sha256": digest,
             **audit_summary, "expert_adjudicated": False}
 
@@ -293,6 +327,7 @@ def rebuild_manifest(data_dir):
         "first_set/items.jsonl", "second_set/items.jsonl", "sources/index.jsonl", "sources/reviewed_excerpts.jsonl"))
     validate_records(first_set, second_set, source_index, manifest)
     validate_public_audits(root, manifest, first_set, second_set, source_index, excerpts)
+    _validate_safe_fields(root, first_set, second_set)
     from benchmark.data import prepare as rt
     settings = rt.image_settings()
     for image in sorted(name for name in manifest if name.startswith("images/")):

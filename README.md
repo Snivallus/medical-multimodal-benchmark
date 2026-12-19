@@ -46,12 +46,12 @@ python -m benchmark.reporting.report --help
 python -m crawler fetch --index data/benchmark/sources/index.jsonl --output .tmp/raw-evidence
 ```
 
-爬虫优先请求索引的 `retrieved_url`，失败回退 `source_url`，把原始 HTML 和原始图片字节写入独立的内容寻址目录，并保存抓取清单。它支持同主机限速、超时/重试和断点续跑；页面哈希不同会记录 `changed=true`，不覆盖旧证据或伪造同一字节。它不修改 `data/benchmark`，不做筛选或造题。详细字段与选项见 [爬虫说明](src/crawler/README.md)。
+爬虫优先请求索引的 `retrieved_url`，失败回退 `source_url`，把 HTTP 内容解码后的页面和图片字节写入独立的内容寻址目录，并保存抓取清单。它支持同主机限速、超时/重试、流式大小上限和断点续跑；续跑前会重新核对已完成证据的哈希，页面哈希不同会记录 `changed=true`，不覆盖旧证据或伪造同一字节。它不修改 `data/benchmark`，不做筛选或造题。详细字段与选项见 [爬虫说明](src/crawler/README.md)。
 
 接口、指标和运行身份的细节见 [源码说明](src/benchmark/README.md) 与 [格式说明](data/benchmark/format.md)。默认 3 轮，Bootstrap 默认 10,000 次；真实缺类 F1 为 N/A，技术缺失不缩组、不冒充终态错误。
 
 ## 评测状态与边界
 
-当前工作树尚未用新冻结包重跑正式评测，**没有当前包的正式成绩**。此前获得授权并完成的旧第一套 CFFF 评测（DeepSeek 与 GLM 各三轮）及 Qwen 未完成停点已复制到本地归档并从公开树移除。这些旧数字只属于当时快照，不能当作当前冻结包的结果。Qwen 评测推迟到负责人确认服务恢复后再按新包重新运行，不自动重试、不复用旧任务。
+当前工作树尚未用新冻结包重跑正式评测，**没有当前包的正式成绩**。此前获得授权并完成的旧第一套 CFFF 评测（DeepSeek 与 GLM 各三轮）及 Qwen 未完成停点已复制到本地归档并从当前工作树移除；按负责人决定，它们仍保留在 Git 历史中，可由旧提交查看。这些旧数字只属于当时快照，不能当作当前冻结包的结果。Qwen 评测推迟到负责人确认服务恢复后再按新包重新运行，不自动重试、不复用旧任务。
 
 旧网页、未清洗报告、原始图片和逐条运行日志不入库。来源 URL 可能关联原帖答案或身份信息，不进入模型输入或审核之外的模型上下文。复用与选择偏差限制见 [数据说明](data/benchmark/README.md)。

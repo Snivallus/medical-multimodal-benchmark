@@ -1,4 +1,6 @@
+from contextlib import redirect_stderr
 import json
+from io import StringIO
 from pathlib import Path
 import tempfile
 import unittest
@@ -6,6 +8,7 @@ import unittest
 from benchmark._core import IntegrityError, fingerprint
 from benchmark.evaluation import simulation
 from benchmark.reporting import analyze_saved
+from benchmark.reporting import report
 from tests.benchmark._fixtures import DATA, digest, text_dataset
 
 
@@ -55,6 +58,13 @@ class OfflineReportTest(unittest.TestCase):
         self.assertEqual(recomputed["results_sha256"], saved["analysis"]["results_sha256"])
         with self.assertRaises(IntegrityError):
             analyze_saved(DATA, "0" * 64, self.run_dir, samples=1, seed=1)
+
+    def test_report_argument_errors_use_input_error_exit_code(self):
+        stderr = StringIO()
+        with redirect_stderr(stderr), self.assertRaises(SystemExit) as raised:
+            report.main(["--bootstrap-samples", "not-an-int"])
+        self.assertEqual(raised.exception.code, 1)
+        self.assertIn('"status":"invalid_arguments"', stderr.getvalue())
 
 
 if __name__ == "__main__":

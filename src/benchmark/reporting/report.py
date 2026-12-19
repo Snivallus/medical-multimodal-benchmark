@@ -14,6 +14,13 @@ from benchmark.evaluation import execution, state
 from benchmark.reporting import uncertainty
 
 
+class _ArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        print(canonical({"status": "invalid_arguments"}), file=sys.stderr)
+        raise SystemExit(1)
+
+
 def analyze_saved(dataset_root, digest, run, *, samples=10000, seed=20261218):
     """Reopen a saved run after revalidating its data, request and result identities."""
     run = io_path(run)
@@ -59,7 +66,7 @@ def analyze_saved(dataset_root, digest, run, *, samples=10000, seed=20261218):
 
 
 def parser():
-    result = argparse.ArgumentParser(description=__doc__)
+    result = _ArgumentParser(description=__doc__)
     result.add_argument("--dataset", type=Path, required=True)
     result.add_argument("--manifest-sha256", required=True)
     result.add_argument("--run", type=Path, required=True,

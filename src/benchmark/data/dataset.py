@@ -80,6 +80,8 @@ def validate_records(first_set, second_set, sources, manifest):
     groups = {}
     for record in second_set:
         eligible_record(record)
+        require(record.get("expert_adjudicated") is False,
+                "Second-set records must not claim expert adjudication")
         text_field(record.get("rationale"))
         for role in ("text", "image"):
             key = metrics.source_key(record[role + "_source_case_idx"])

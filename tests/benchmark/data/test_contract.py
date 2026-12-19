@@ -10,7 +10,7 @@ from benchmark._core import IntegrityError, sha256
 from benchmark.data import validate_dataset, verify_manifest
 from benchmark.data.artifacts import checked_directory, records
 from benchmark.data.dataset import validate_records
-from benchmark.data.validation import validate_public_audits
+from benchmark.data.validation import _validate_safe_fields, validate_public_audits
 from tests.benchmark._fixtures import DATA, digest
 
 
@@ -105,6 +105,10 @@ class PublicDataContractTest(unittest.TestCase):
         bad[0]["images"] = [next(r["images"][0] for r in first_set if r["source_case_idx"] != bad[0]["image_source_case_idx"])]
         with self.assertRaises(IntegrityError):
             validate_records(first_set, bad, sources, manifest)
+        bad = copy.deepcopy(second_set)
+        bad[0]["expert_adjudicated"] = True
+        with self.assertRaises(IntegrityError):
+            validate_records(first_set, bad, sources, manifest)
         validate_records(first_set, second_set, sources, manifest)
 
     def test_changed_audit_or_broken_manifest_evidence_is_rejected(self):
@@ -135,6 +139,32 @@ class PublicDataContractTest(unittest.TestCase):
             path.write_text("\n".join(lines[:-1]) + "\n", encoding="utf-8")
             with self.assertRaises(IntegrityError):
                 validate_public_audits(root, self.manifest, self.first_set, self.second_set,
+                                       self.sources, self.excerpts)
+
+    def test_prompt_projection_and_blank_digest_are_validated(self):
+        bad = copy.deepcopy(self.first_set)
+        del bad[0]["options"]["E"]
+        with self.assertRaises(IntegrityError):
+            _validate_safe_fields(DATA, bad, self.second_set)
+        with self.assertRaises(IntegrityError):
+            validate_dataset(DATA, "")
+
+    def test_completion_ledger_must_cover_every_new_claim(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            shutil.copytree(DATA / "audits", root / "audits")
+            (root / "sources").mkdir()
+            shutil.copy2(DATA / "sources/reviewed_excerpts.jsonl", root / "sources/reviewed_excerpts.jsonl")
+            path = root / "audits/second_set_completion_ledger.jsonl"
+            lines = path.read_text(encoding="utf-8").splitlines()
+            row = json.loads(lines[0])
+            row["claim_ids"] = row["claim_ids"][:1]
+            lines[0] = json.dumps(row, ensure_ascii=False)
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            manifest = dict(self.manifest)
+            manifest["audits/second_set_completion_ledger.jsonl"] = sha256(path.read_bytes())
+            with self.assertRaisesRegex(IntegrityError, "Completion ledger does not cover"):
+                validate_public_audits(root, manifest, self.first_set, self.second_set,
                                        self.sources, self.excerpts)
 
 

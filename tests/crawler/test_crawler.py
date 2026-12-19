@@ -330,6 +330,132 @@ class CrawlBehaviorTest(unittest.TestCase):
             manifest = json.loads((root / "out/manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["cases"]["1"]["page"]["final_url"], "https://same.test/next")
 
+    def test_resume_refuses_missing_or_changed_completed_artifacts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            html = b"<html><img src='/i.png'></html>"
+            rows = [{"case_idx": 1, "retrieved_url": "https://a.test/one",
+                     "source_url": "https://a.test/one", "html_sha256": sha(html)}]
+            _, index = write_index(root, rows)
+            output = root / "out"
+            first = crawl(index, output, session=FakeSession({
+                "https://a.test/one": FakeResponse(200, html),
+                "https://a.test/i.png": FakeResponse(200, b"image"),
+            }), retries=1, min_interval_s=0, resolver=public_resolver)
+            self.assertEqual(first["status"], "complete")
+            page = output / "pages" / (sha(html) + ".html")
+            original = page.read_bytes()
+            for damaged in (None, b"TAMPERED"):
+                if damaged is None:
+                    page.unlink()
+                else:
+                    page.write_bytes(damaged)
+                session = FakeSession({})
+                with self.assertRaises(CrawlerError):
+                    crawl(index, output, session=session, retries=1, min_interval_s=0,
+                          resolver=public_resolver)
+                self.assertEqual(session.calls, [])
+                page.write_bytes(original)
+            self.assertEqual(page.read_bytes(), original)
+
+    def test_copied_index_cannot_place_output_inside_frozen_package(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            package = root / "repo" / "data" / "benchmark"
+            (package / "first_set").mkdir(parents=True)
+            (package / "second_set").mkdir()
+            (package / "sources").mkdir()
+            (package / "MANIFEST.json").write_text("{}\n", encoding="utf-8")
+            for name in ("first_set/items.jsonl", "second_set/items.jsonl", "sources/index.jsonl"):
+                (package / name).write_text("", encoding="utf-8")
+            index = root / "outside" / "index.jsonl"
+            index.parent.mkdir()
+            index.write_text(json.dumps({"case_idx": 1, "retrieved_url": "https://a.test/one",
+                                         "source_url": "https://a.test/one"}) + "\n", encoding="utf-8")
+            output = package / "crawler-out"
+            with self.assertRaises(CrawlerError):
+                crawl(index, output, session=FakeSession({}), retries=1, min_interval_s=0,
+                      resolver=public_resolver)
+            self.assertFalse(output.exists())
+
+    def test_srcset_urls_may_contain_commas(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            first_url = "https://cdn.test/w_300,h_200/a.png"
+            second_url = "https://cdn.test/w_600,h_400/b.png"
+            html = ("<html><img srcset='" + first_url + " 1x, " + second_url + " 2x'></html>").encode()
+            rows = [{"case_idx": 1, "retrieved_url": "https://page.test/show",
+                     "source_url": "https://page.test/show", "html_sha256": sha(html)}]
+            _, index = write_index(root, rows)
+            session = FakeSession({
+                "https://page.test/show": FakeResponse(200, html),
+                first_url: FakeResponse(200, b"first"),
+                second_url: FakeResponse(200, b"second"),
+            })
+            result = crawl(index, root / "out", session=session, retries=1,
+                           min_interval_s=0, resolver=public_resolver)
+            self.assertEqual(result["status"], "complete")
+            manifest = json.loads((root / "out/manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual([image["url"] for image in manifest["cases"]["1"]["images"]],
+                             [first_url, second_url])
+            self.assertEqual({image["sha256"] for image in manifest["cases"]["1"]["images"]},
+                             {sha(b"first"), sha(b"second")})
+            self.assertEqual([url for url, _ in session.calls][1:], [first_url, second_url])
+
+    def test_permanent_redirect_failure_is_not_retried(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            rows = [{"case_idx": 1, "retrieved_url": "https://loop.test/a",
+                     "source_url": "https://loop.test/a"}]
+            _, index = write_index(root, rows)
+            calls = []
+
+            def loop(url):
+                calls.append(url)
+                return FakeResponse(302, b"", headers={"Location": url})
+
+            result = crawl(index, root / "out", session=FakeSession({"https://loop.test/a": loop}),
+                           retries=3, min_interval_s=0, resolver=public_resolver)
+            self.assertEqual(result["status"], "incomplete")
+            self.assertEqual(calls, ["https://loop.test/a"])
+
+    def test_response_limits_and_partial_refresh_preserve_last_complete_snapshot(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            html = b"<html><img src='/i.png'></html>"
+            rows = [{"case_idx": 1, "retrieved_url": "https://limit.test/page",
+                     "source_url": "https://limit.test/page", "html_sha256": sha(html)}]
+            _, index = write_index(root, rows)
+            output = root / "out"
+            session = FakeSession({
+                "https://limit.test/page": FakeResponse(200, html),
+                "https://limit.test/i.png": FakeResponse(200, b"image"),
+            })
+            crawl(index, output, session=session, retries=1, min_interval_s=0,
+                  resolver=public_resolver)
+            before = json.loads((output / "manifest.json").read_text(encoding="utf-8"))["cases"]["1"]
+            too_large = FakeSession({"https://limit.test/page": FakeResponse(200, html)})
+            limited = crawl(index, output, session=too_large, retries=1, min_interval_s=0,
+                            resolver=public_resolver, refresh=True, max_page_bytes=5)
+            self.assertEqual((limited["status"], limited["attempted_failed"]), ("incomplete", 1))
+            after = json.loads((output / "manifest.json").read_text(encoding="utf-8"))["cases"]["1"]
+            self.assertEqual(after["page"], before["page"])
+            self.assertEqual(after["images"], before["images"])
+            self.assertEqual(after["last_refresh_status"], "failed")
+            self.assertEqual(after["last_refresh_error"][0]["attempts"][0]["error"],
+                             "response_too_large")
+
+            new_html = b"<html><img src='/new.png'></html>"
+            partial = crawl(index, output, session=FakeSession({
+                "https://limit.test/page": FakeResponse(200, new_html),
+                "https://limit.test/new.png": FakeResponse(500),
+            }), retries=1, min_interval_s=0, resolver=public_resolver, refresh=True)
+            self.assertEqual((partial["status"], partial["attempted_partial"]), ("incomplete", 1))
+            after = json.loads((output / "manifest.json").read_text(encoding="utf-8"))["cases"]["1"]
+            self.assertEqual(after["page"], before["page"])
+            self.assertEqual(after["images"], before["images"])
+            self.assertEqual(after["last_refresh_status"], "partial")
+
 
 if __name__ == "__main__":
     unittest.main()
