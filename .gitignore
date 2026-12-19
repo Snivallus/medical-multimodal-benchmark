@@ -5,6 +5,7 @@
 
 # Local temporary work, downloaded tools, caches, logs and virtual environments
 .tmp/
+.local/
 .pylibs/
 cache/
 offload_tmp/
