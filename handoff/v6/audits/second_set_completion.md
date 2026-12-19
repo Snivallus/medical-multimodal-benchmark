@@ -70,4 +70,4 @@
 | `python -m unittest discover -s src/crawl -p "test_v6*.py"` | `Ran 27 tests`，OK | 0 |
 | `python -m compileall -q src` | 无输出 | 0 |
 
-`check_conflict_pairs.py` 的 `model_evaluation_run=true` 表示负责人已授权并启动第一套真实模型评测；它不是医学或第二套盲审验收。CFFF 评测使用独立的忽略区快照，当前只完成 `deepseek-v4-flash` 的 3 轮，其余模型的运行状态不写入数据清单。清单由显式 `--rebuild` 重建，再经上述校验；该历史记录中的旧清单哈希不代表当前 543 条数据的摘要。
+`check_conflict_pairs.py` 的 `model_evaluation_run=true` 表示负责人已授权并启动第一套真实模型评测；它不是医学或第二套盲审验收。CFFF 评测使用独立的忽略区快照，截至 2026-12-19 08:10 已完成 `deepseek-v4-flash` 和 `glm-5.3-flash` 各 3 轮，`qwen3.8-27b` 因端点不稳定未完成；模型运行状态不写入数据清单。清单由显式 `--rebuild` 重建，再经上述校验；该历史记录中的旧清单哈希不代表当前 543 条数据的摘要。

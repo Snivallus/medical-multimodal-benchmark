@@ -1,4 +1,4 @@
-# v6 第一套题 CFFF 评测（进行中）
+# v6 第一套题 CFFF 评测（DeepSeek、GLM 完成；Qwen 停点）
 
 2026-12-19。本报告只记录负责人授权的第一套正式 API 评测；第二套扩题和第一套医学质量均不因模型分数改变。
 
@@ -35,8 +35,30 @@
 
 这些是该快照、该提示词、该采样预算下的观测，不是临床有效性结论。`clinical_findings` 在本例中接近答案提示，不能当作纯视觉能力上界；图像增益的区间跨零。`Finding` 无 `clinical_findings` 条件。完整指标、分层、复用敏感性、异常率及计算设置见运行报告。
 
-## 其他模型状态
+## GLM-5.3-Flash
 
-- **GLM-5.3-Flash**：首轮已完成 643/643（格式失败 59、技术失败 0）；第二轮持续进行。已改为隔离 worktree 中的兼容性修复：`max_tokens=8192`（该模型会消耗大量 reasoning tokens）、接受 CFFF 实际返回的模型别名 `glm`、单任务非重试服务错误不终止整轮。当前进度见 `.tmp/cfff_eval/status/glm-5.3-flash.json` 及 `runs/cfff-firstset-glm-5-3-flash/bf3ee90e…/run_manifest.json`。此前进度是运行试验，不计正式三轮结果。
+- 模型 `glm-5.3-flash`，运行身份 `bf3ee90eb67381d712c55deaf17b0d72eb0447efaaa20892736ce87ed240ffd2`。使用兼容性运行参数 `max_tokens=8192`、`temperature=0`、`top_p=1`、`seed=0`、`max_pixels=null`；接受 CFFF 实际返回的模型别名 `glm`；单任务非重试服务错误不终止整轮。该模型会消耗大量 reasoning tokens，128 token 的早期试验大量截断，故该试验只作运行诊断，不计正式结果。
+- 三轮全部覆盖 643/643 个任务：格式失败分别 59、52、63（共 174/1,929＝9.019%），技术失败 0，拒答 0；`complete=true`。计算报告：`.tmp/cfff_eval/report-glm.json`（运行目录内另有原始报告）。
+
+| 层 | 模式 | 完全匹配准确率 | 95% CI |
+| --- | --- | ---: | ---: |
+| Overall (256) | clinical_only | 38.15% | — |
+| Overall (256) | clinical_image | 74.61% | 70.18–78.78% |
+| Diagnosis (131) | clinical_only | 40.97% | — |
+| Diagnosis (131) | clinical_image | 72.01% | 65.65–78.12% |
+| Diagnosis (131) | clinical_findings | 94.91% | — |
+| Finding (125) | clinical_only | 35.20% | — |
+| Finding (125) | clinical_image | 77.33% | 71.20–82.93% |
+
+| 对比（百分点） | Overall | Diagnosis | Finding |
+| --- | ---: | ---: | ---: |
+| 图像增益：image − clinical_only | +36.46（CI +30.73–42.19） | +31.04（CI +22.39–39.44） | +42.13（CI +34.40–49.87） |
+| 所见增益：findings − clinical_only | 不适用 | +53.94（CI +46.31–61.83） | 不适用 |
+| findings − clinical_image | 不适用 | +22.90（CI +16.28–29.26） | 不适用 |
+
+GLM 的框架下格式失败按决议记零；图像增益的观测明显为正，但该模型设置了更高的生成预算，不能把两个模型的平均值直接当作相同预算的受控成绩。完整指标、分层、复用敏感性、异常率及计算设置见运行报告。
+
+## Qwen3.8-27B 与未完成项
+
 - **Qwen3.8-27B**：CFFF 部署不稳定，低预算运行时大量 `truncated_unparseable`/技术失败，且单次响应可超过 300 秒；重启后以 `max_tokens=4096` 重试到 06:12，第一轮仍只有 35/643 条已处理（格式失败 19、技术失败 7、待处理 608），随后因持续停滞停止本轮尝试。尚无完整三轮结果，不能给出该模型分数；运行目录可续评，待服务恢复后再试。
-- 其他模型的每轮、均值和极差、全部 CI 及失败率在完成三轮后另行补入；本页当前不是三模型比较结论。
+- 因此当前只有 DeepSeek 与 GLM 的三轮完整结果；**没有三模型最终比较，目标仍未整体完成**。两模型的 `max_tokens` 不同（DeepSeek 128、GLM 8192），且 GLM 的 CFFF 响应使用了模型别名，解读比较时必须保留这些设置差异。
