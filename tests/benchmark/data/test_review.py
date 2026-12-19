@@ -77,7 +77,6 @@ class SuccessorReviewTest(unittest.TestCase):
                                             "gold_comparison_permitted_after_this_seal": True},
             "second_set_review_summary.json": {},
         }
-        self.write("second_set_self_reviews.jsonl", [{"claim_id": r["claim_id"]} for r in pending])
         for name in REVIEW_FILES:
             if name != "second_set_review_summary.json":
                 self.write(name, self.docs[name])
@@ -95,8 +94,7 @@ class SuccessorReviewTest(unittest.TestCase):
         self.manifest["audits/" + name] = sha256(raw)
 
     def check(self):
-        return validate_successor_audits(self.root, self.manifest, [], self.current, [], [],
-                                         lambda *args: {"audits": 15})
+        return validate_successor_audits(self.root, self.manifest, [], self.current, [])
 
     def test_complete_history_and_final_scenes_are_accepted(self):
         self.assertEqual(self.check()["independently_reviewed_claims"], 543)
@@ -131,13 +129,36 @@ class SuccessorReviewTest(unittest.TestCase):
         decision.update(status="revised", after=copy.deepcopy(row), final_claim_id=row["claim_id"])
         decision["field_changes"] = field_changes(decision["before"], row)
         self.write("second_set_review_dispositions.jsonl", self.docs["second_set_review_dispositions.jsonl"])
-        with self.assertRaisesRegex(IntegrityError, "lacks applicable matching independent review"):
+        with self.assertRaisesRegex(IntegrityError, "lacks applicable clear matching independent review"):
             self.check()
 
     def test_retained_scene_cannot_keep_unresolved_label_dispute(self):
         self.docs["second_set_review_dispositions.jsonl"][0]["remaining_label_ambiguity"] = True
         self.write("second_set_review_dispositions.jsonl", self.docs["second_set_review_dispositions.jsonl"])
         with self.assertRaisesRegex(IntegrityError, "unresolved label ambiguity"):
+            self.check()
+
+    def test_final_version_requires_clear_review_not_just_an_adjudication_claim(self):
+        reviews = copy.deepcopy(self.docs["second_set_independent_reviews.jsonl"])
+        reviews[0]["quality"] = "ambiguous"
+        self.write("second_set_independent_reviews.jsonl", reviews)
+        seal = copy.deepcopy(self.docs["second_set_review_seal.json"])
+        seal["batches"][0]["output_sha256"] = sha256(b"".join(encoded(row) for row in reviews[:12]))
+        self.write("second_set_review_seal.json", seal)
+        with self.assertRaisesRegex(IntegrityError, "clear matching"):
+            self.check()
+
+    def test_every_baseline_group_needs_an_explicit_terminal_disposition(self):
+        for row in self.current[74:76]:
+            row["group_id"] = "synthetic-missing-disposition"
+        for row in self.original[74:76]:
+            row["group_id"] = "synthetic-missing-disposition"
+        for decision, row in zip(self.docs["second_set_review_dispositions.jsonl"][:2], self.current[74:76]):
+            decision["before"] = copy.deepcopy(row)
+            decision["after"] = copy.deepcopy(row)
+        self.write("second_set_pre_review_items.jsonl", self.original)
+        self.write("second_set_review_dispositions.jsonl", self.docs["second_set_review_dispositions.jsonl"])
+        with self.assertRaisesRegex(IntegrityError, "needs a terminal disposition"):
             self.check()
 
     def test_a_withdrawn_group_cannot_still_be_counted(self):

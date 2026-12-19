@@ -15,5 +15,4 @@
 
 # Sealed AI review outputs retain their original mixed LF/CRLF bytes.
 # Git newline conversion would invalidate their per-batch evidence hashes.
-audit-handoff/review-results/initial_reviews.jsonl -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
-audit-handoff/review-results/revision_reviews.jsonl -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+benchmark/audits/second_set_independent_reviews.jsonl -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

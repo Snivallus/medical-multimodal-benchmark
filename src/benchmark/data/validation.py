@@ -67,8 +67,7 @@ def validate_public_audits(root, manifest, first_set, second_set, sources, excer
     from benchmark.data.review import REVIEW_FILES, validate_successor_audits
 
     if any("audits/" + name in manifest for name in REVIEW_FILES):
-        return validate_successor_audits(root, manifest, first_set, second_set, sources, excerpts,
-                                         validate_baseline_public_audits)
+        return validate_successor_audits(root, manifest, first_set, second_set, sources)
     return validate_baseline_public_audits(root, manifest, first_set, second_set, sources, excerpts)
 
 

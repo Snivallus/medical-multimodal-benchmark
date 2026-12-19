@@ -11,7 +11,7 @@ from benchmark.data import (
 ```
 
 - `verify_manifest(data_dir)`：按当前磁盘清单核验完整文件集合与字节，返回 `manifest_verified` 与清单 SHA-256。它不声称独立可信，只检查自身一致。
-- `validate_dataset(data_dir, expected_manifest_sha256=None)`：核验目录/清单、两套记录和组契约、图片解码、来源证据及 15 份审核引用，返回计数摘要。省略摘要时使用当前磁盘清单，仅适合本地排查；评测应显式传入外部接受的摘要。
+- `validate_dataset(data_dir, expected_manifest_sha256=None)`：核验目录/清单、两套记录和组契约、图片解码、来源证据及 11 份审核引用，返回计数摘要。省略摘要时使用当前磁盘清单，仅适合本地排查；评测应显式传入外部接受的摘要。
 - `load_dataset(data_dir, expected_manifest_sha256, *, modes=None, preprocessing=None)`：先执行完整校验，再从相同字节准备安全输入和评分元数据。`modes` 可按 `first_set` / `second_set` 选择整组条件（`clinical_only`、`clinical_image`、仅诊断题的 `clinical_findings`），不能选择单条记录。省略的集合不产生请求但仍完整绑定运行身份。
 - `rebuild_manifest(data_dir)`：显式重新生成覆盖全部数据文件的 `MANIFEST.json`；会使先前接受的摘要失效。先定稿所有会被清单覆盖的文件，再重建并记录新 SHA-256；重建函数在写入前也执行数据校验。
 - `Dataset` 属性：`first_set`、`second_set`、`source_index`、`reviewed_excerpts` 返回评分/来源元数据，`inputs` 保存不含金标的安全任务。金标和来源只给离线汇总使用。

@@ -24,6 +24,12 @@ REVIEW_FILES = (
     "second_set_review_access.jsonl",
 )
 
+RETAINED_AUDIT_FILES = (
+    "first_set_reviews.jsonl",
+    "first_set_carryover.json",
+    "second_set_initial_blind_reviews.jsonl",
+)
+
 
 def _load(root, manifest, name):
     path = "audits/" + name
@@ -102,27 +108,67 @@ Decoded RGB hashes permit byte-different lossless encoders on other systems.
     return source_sha
 
 
-def validate_successor_audits(root, manifest, first_set, second_set, sources, excerpts, baseline_validator):
-    """Validate history against its original rows, then every final version."""
+def validate_retained_audits(root, manifest, first_set, legacy):
+    """Check the small set of baseline evidence still shipped for first set and legacy rows."""
+    require({"audits/" + name for name in RETAINED_AUDIT_FILES} <= set(manifest),
+            "Missing retained baseline audit evidence")
+    first_reviews = _load(root, manifest, "first_set_reviews.jsonl")
+    require(len(first_reviews) == len(first_set) and
+            {row["item_id"] for row in first_reviews} == {row["item_id"] for row in first_set},
+            "First-set audit coverage")
+    first_by_id = {row["item_id"]: row for row in first_reviews}
+    for record in first_set:
+        review = first_by_id[record["item_id"]]
+        require(review["source_url"] == record["source_url"] and
+                review["case_idx"] == record["source_case_idx"] and
+                review["expert_adjudicated"] is False and review["blind_reviews"] and
+                set(review["blind_reviews"][-1]["selected"]) == set(record["correct_ids"]),
+                "First-set review/gold mismatch")
+        require({image["file"] for image in review["images"]} == set(record["images"]) and
+                all(manifest[image["file"]] == image["output_sha256"] for image in review["images"]),
+                "First-set image audit mismatch")
+    proof = _load(root, manifest, "first_set_carryover.json")
+    require(proof["first_set_changed"] is False and proof["first_set_changed_in_substance"] is False and
+            proof["image_bytes_identical"] is True and proof["expert_adjudicated"] is False,
+            "First-set carry-over proof failed")
+    expected_proof = {"first_set/items.jsonl", "sources/index.jsonl"} | {
+        image for record in first_set for image in record["images"]}
+    require(set(proof["files"]) == expected_proof and
+            all(manifest.get(name) == digest for name, digest in proof["files"].items()),
+            "First-set carry-over proof differs from frozen artifacts")
+    blind = _load(root, manifest, "second_set_initial_blind_reviews.jsonl")
+    require(len(blind) == 80 and all(row["claim_ids"] for row in blind),
+            "Legacy second-set blind-review coverage")
+    for record in legacy:
+        matches = [row for row in blind if record["claim_id"] in row["claim_ids"] and
+                   row["version"] != "initial_superseded"]
+        require(matches, "Legacy second-set record lacks independent evidence")
+        latest = matches[-1]["audit"]
+        result = latest.get("result", latest)
+        require(latest.get("fork_turns") == "none" and result.get("label") == record["label"],
+                "Legacy second-set blind-review mismatch")
+
+
+def validate_successor_audits(root, manifest, first_set, second_set, sources):
+    """Validate final versions, dispositions and complete group closure."""
     require({"audits/" + name for name in REVIEW_FILES} <= set(manifest),
             "Missing successor review evidence")
     docs = {name: _load(root, manifest, name) for name in REVIEW_FILES}
     baseline = docs["second_set_pre_review_items.jsonl"]
-    # All old audits still describe the historical 543-row package. Validate
-    # them using the preserved historical rows, never using successor golds.
-    baseline_counts = baseline_validator(root, manifest, first_set, baseline, sources, excerpts)
     original = {row["claim_id"]: row for row in baseline}
     current = {row["claim_id"]: row for row in second_set}
     require(len(original) == len(baseline) and len(current) == len(second_set), "Duplicate claim versions")
-    self_reviews = records((Path(root) / "audits/second_set_self_reviews.jsonl").read_bytes())
-    pending = {r["claim_id"] for r in self_reviews}
+    inputs = docs["second_set_review_inputs.jsonl"]
+    require(len(inputs) >= 469, "Missing initial review inputs")
+    pending = {wrapper["input"]["claim_id"] for wrapper in inputs[:469]}
     legacy = set(original) - pending
     require(len(pending) == 469 and len(legacy) == 74 and pending <= set(original),
             "Unexpected baseline review population")
     require(all(current.get(key) == original[key] for key in legacy),
             "Previously accepted legacy claims changed without new review lineage")
+    if first_set:
+        validate_retained_audits(root, manifest, first_set, [original[key] for key in legacy])
 
-    inputs = docs["second_set_review_inputs.jsonl"]
     by_input = {}
     images = {manifest[name] for name in manifest if name.startswith("images/")}
     for wrapper in inputs:
@@ -272,11 +318,11 @@ def validate_successor_audits(root, manifest, first_set, second_set, sources, ex
                       by_input[r["input_sha256"]]["claim"] == final["claim"] and
                       r["image_sha256"] == [manifest[name] for name in final["images"]]]
         require(applicable and applicable[-1]["label"] == final["label"] and
-                applicable[-1]["quality"] != "unreadable", "Final version lacks applicable matching independent review")
-        # Insufficient information can be an unambiguous LABEL even when the
-        # clinical proposition is undecidable. Preserve the reviewer's flags;
-        # require an explicit adjudication rather than equating the two kinds
-        # of uncertainty or silently rewriting the independent judgment.
+                applicable[-1]["quality"] == "clear",
+                "Final version lacks applicable clear matching independent review")
+        # The owner chose the strict release rule: an adjudication's assertion
+        # of no remaining ambiguity cannot promote an ambiguous review into a
+        # scoring-eligible final version.
         require(decision.get("remaining_label_ambiguity") is False,
                 "Final claim retains unresolved label ambiguity")
         text_field(decision.get("ambiguity_resolution"))
@@ -291,15 +337,27 @@ def validate_successor_audits(root, manifest, first_set, second_set, sources, ex
     group_history = docs["second_set_review_groups.jsonl"]
     require(len({r["group_id"] for r in group_history}) == len(group_history), "Duplicate successor group audit")
     group_reviews = [r for r in group_history if r.get("status") != "withdrawn"]
-    baseline_groups = {r["group_id"] for r in baseline if r.get("group_id") is not None}
+    baseline_group_members = defaultdict(set)
+    for row in baseline:
+        if row.get("group_id") is not None:
+            baseline_group_members[row["group_id"]].add(row["claim_id"])
+    baseline_groups = set(baseline_group_members)
+    require(baseline_groups <= {r["group_id"] for r in group_history},
+            "Every baseline group needs a terminal disposition")
     for review in group_history:
         require(review.get("status") in {"retained", "revised", "rebuilt", "withdrawn"}, "Invalid group disposition")
         if review["status"] == "withdrawn":
             require(review["group_id"] in baseline_groups and review["group_id"] not in grouped and
                     review.get("scoring_eligible") is False and not (set(review["claim_ids"]) & set(current)),
                     "Withdrawn group still counted or missing withdrawal evidence")
+            require(set(review["claim_ids"]) == baseline_group_members[review["group_id"]],
+                    "Withdrawn group membership differs from its baseline group")
             for name in ("reason", "at", "operator"):
                 text_field(review.get(name))
+        if review["status"] == "retained":
+            require(review["group_id"] in baseline_group_members and
+                    set(review["claim_ids"]) == baseline_group_members[review["group_id"]],
+                    "Retained group has changed membership")
     require(len(group_reviews) == len(grouped) and {r["group_id"] for r in group_reviews} == set(grouped),
             "Incomplete successor group review")
     for review in group_reviews:
@@ -318,7 +376,9 @@ def validate_successor_audits(root, manifest, first_set, second_set, sources, ex
             summary["review_calls"] == len(reviews) and
             summary["initial_review_seal_sha256"] == manifest["audits/second_set_review_seal.json"],
             "Successor review summary mismatch")
-    return {**baseline_counts, "claims": counts["records"], "groups": counts["groups"],
+    return {"items": len(first_set), "claims": counts["records"], "groups": counts["groups"],
             "standalone": counts["standalone_records"], "labels": counts["labels"],
-            "audits": baseline_counts["audits"] + len(REVIEW_FILES),
+            "images": sum(name.startswith("images/") for name in manifest),
+            "sources": len(sources),
+            "audits": len(REVIEW_FILES) + len(RETAINED_AUDIT_FILES),
             "independently_reviewed_claims": len(second_set)}

@@ -44,7 +44,7 @@ class SimulationResumeTest(unittest.TestCase):
         )
 
     def test_simulation_spec_uses_only_safe_task_identity_and_expected_tasks(self):
-        self.assertEqual(len(self.spec["tasks"]), 799)
+        self.assertEqual(len(self.spec["tasks"]), 623)
         self.assertEqual(self.spec["schema"], "benchmark-run")
         self.assertNotIn("dataset_version", self.spec)
         self.assertEqual(self.spec["model"]["endpoint_id"], "offline-simulation")
@@ -70,20 +70,20 @@ class SimulationResumeTest(unittest.TestCase):
             first = execute_simulated(root, self.spec, self.data.inputs.tasks, flaky, management=management)
             self.assertFalse(first["complete"])
             self.assertEqual((first["rounds"]["1"]["completed"], first["rounds"]["1"]["technical_failures"],
-                              first["rounds"]["1"]["pending"]), (798, 1, 1))
-            self.assertEqual(state["calls"], 799)
+                              first["rounds"]["1"]["pending"]), (622, 1, 1))
+            self.assertEqual(state["calls"], 623)
 
             resumed = execute_simulated(root, self.spec, self.data.inputs.tasks, flaky, management=management)
             self.assertTrue(resumed["complete"])
-            self.assertEqual(state["calls"], 800)
+            self.assertEqual(state["calls"], 624)
             store = RunStore(root, self.spec, management=management)
             progress = store.progress()
-            self.assertEqual(progress["rounds"]["1"]["completed"], 799)
+            self.assertEqual(progress["rounds"]["1"]["completed"], 623)
             rows = store.rows[1]
             replaced = [row for row in rows.values() if row["attempt"] > 1]
             self.assertEqual(len(replaced), 1)
             self.assertEqual([event["status"] for event in replaced[0]["prior_attempts"]], ["technical_error"])
-            self.assertEqual(sum(row["attempt"] == 1 for row in rows.values()), 798)
+            self.assertEqual(sum(row["attempt"] == 1 for row in rows.values()), 622)
 
             # All rows are terminal now. A resume calls no transport and cannot
             # replace an accepted or rejected answer.

@@ -24,18 +24,22 @@ class PublicDataContractTest(unittest.TestCase):
                  "sources/index.jsonl", "sources/reviewed_excerpts.jsonl")
         cls.first_set, cls.second_set, cls.sources, cls.excerpts = (records(raw[name]) for name in names)
         latest = DATA / "audits/second_set_review_summary.json"
-        cls.reviewed = json.loads(latest.read_text(encoding="utf-8")) if latest.exists() else None
+        cls.reviewed = json.loads(latest.read_text(encoding="utf-8"))
 
     def test_real_package_has_expected_contract(self):
         self.assertEqual(self.digest, sha256((DATA / "MANIFEST.json").read_bytes()))
-        self.assertEqual(len(self.manifest), 292 if self.reviewed else 284)
+        self.assertEqual(len(self.manifest), 280)
         self.assertEqual(len(self.first_set), 256)
-        expected = self.reviewed["counts"] if self.reviewed else {
-            "records": 543, "labels": {"支持": 298, "反驳": 219, "信息不足": 26},
-            "groups": 207, "group_sizes": {"2": 123, "3": 84}, "standalone_records": 45,
-            "reuse": {"union_sources": 255, "text_sources": 252,
-                      "maximum_text_uses": 3, "image_sources": 255, "maximum_image_uses": 8},
+        expected = {
+            "records": 367, "labels": {"支持": 211, "反驳": 152, "信息不足": 4},
+            "groups": 136, "group_sizes": {"2": 90, "3": 46}, "standalone_records": 49,
+            "reuse": {"union_sources": 219, "text_sources": 182,
+                      "maximum_text_uses": 3, "image_sources": 217, "maximum_image_uses": 6},
         }
+        self.assertEqual(self.reviewed["counts"], {
+            **expected,
+            "group_label_strata": {"2": 135, "3": 1},
+        })
         self.assertEqual(len(self.second_set), expected["records"])
         self.assertEqual(len(self.sources), 256)
         self.assertEqual(len(self.excerpts), 256)
@@ -60,12 +64,10 @@ class PublicDataContractTest(unittest.TestCase):
         report = validate_dataset(DATA, self.digest)
         self.assertEqual(report["status"], "benchmark_verified")
         self.assertEqual((report["items"], report["claims"], report["groups"], report["standalone"],
-                          report["images"], report["audits"]),
+                          report["images"], report["audits"], report["independently_reviewed_claims"]),
                          (256, expected["records"], expected["groups"], expected["standalone_records"],
-                          261, 23 if self.reviewed else 15))
-        if self.reviewed:
-            self.assertEqual(report["independently_reviewed_claims"], len(self.second_set))
-            self.assertTrue(self.reviewed["all_final_have_independent_review"])
+                          261, 11, len(self.second_set)))
+        self.assertTrue(self.reviewed["all_final_have_independent_review"])
         self.assertFalse(report["expert_adjudicated"])
 
     def test_manifest_covers_exact_directory_and_rejects_hash_or_membership_tamper(self):
@@ -164,25 +166,6 @@ class PublicDataContractTest(unittest.TestCase):
             _validate_safe_fields(DATA, bad, self.second_set)
         with self.assertRaises(IntegrityError):
             validate_dataset(DATA, "")
-
-    def test_completion_ledger_must_cover_every_new_claim(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            shutil.copytree(DATA / "audits", root / "audits")
-            (root / "sources").mkdir()
-            shutil.copy2(DATA / "sources/reviewed_excerpts.jsonl", root / "sources/reviewed_excerpts.jsonl")
-            path = root / "audits/second_set_completion_ledger.jsonl"
-            lines = path.read_text(encoding="utf-8").splitlines()
-            row = json.loads(lines[0])
-            row["claim_ids"] = row["claim_ids"][:1]
-            lines[0] = json.dumps(row, ensure_ascii=False)
-            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-            manifest = dict(self.manifest)
-            manifest["audits/second_set_completion_ledger.jsonl"] = sha256(path.read_bytes())
-            with self.assertRaisesRegex(IntegrityError, "Completion ledger does not cover"):
-                validate_public_audits(root, manifest, self.first_set, self.second_set,
-                                       self.sources, self.excerpts)
-
 
 if __name__ == "__main__":
     unittest.main()
