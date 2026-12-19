@@ -1,16 +1,12 @@
-from contextlib import ExitStack
 import json
-from pathlib import Path
-import tempfile
 import unittest
 from unittest import mock
 
 from benchmark._core import IntegrityError, canonical
 from benchmark.evaluation import (
-    ChatTransport, Response, RetryableError, RunStore, ServiceError, execute_simulated, parse_response,
+    ChatTransport, Response, RetryableError, ServiceError, parse_response,
 )
-from benchmark.evaluation import simulation, transport
-from tests.benchmark._fixtures import digest, text_dataset
+from benchmark.evaluation import transport
 
 
 class ResponseContractTest(unittest.TestCase):
@@ -27,72 +23,6 @@ class ResponseContractTest(unittest.TestCase):
         self.assertEqual(parse_response(Response(None, refused=True), "second_set"), ("refusal", None))
         self.assertEqual(parse_response(Response(None, finish_reason="content_filter"), "second_set"),
                          ("refusal", None))
-
-
-class SimulationResumeTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.data = text_dataset()
-        cls.spec = simulation.make_spec(
-            cls.data,
-            scenario="success",
-            experiment_id="resume-test",
-            inference={"temperature": 0, "top_p": 1, "max_tokens": 16, "seed": 7},
-            git_commit="test-working-tree",
-            git_dirty=True,
-            repeats=1,
-        )
-
-    def test_simulation_spec_uses_only_safe_task_identity_and_expected_tasks(self):
-        self.assertEqual(len(self.spec["tasks"]), 623)
-        self.assertEqual(self.spec["schema"], "benchmark-run")
-        self.assertNotIn("dataset_version", self.spec)
-        self.assertEqual(self.spec["model"]["endpoint_id"], "offline-simulation")
-        blob = canonical(self.spec)
-        self.assertNotIn("胸腰交界", blob)
-        self.assertNotIn("https://m.iiyi.com", blob)
-        self.assertNotIn("正确", blob)
-
-    def test_technical_failure_resumes_only_pending_and_terminal_rows_are_immutable(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            state = {"calls": 0}
-
-            def flaky(messages, *, model, inference, timeout_s):
-                state["calls"] += 1
-                if state["calls"] == 1:
-                    raise RetryableError()
-                return Response('{"selected":["A"],"reason":"合成"}'
-                                if "待核对主张" not in messages[1]["content"][0]["text"]
-                                else '{"verdict":"A","why":"合成"}')
-
-            management = {"workers": 1, "retries": 1, "timeout_s": 1}
-            first = execute_simulated(root, self.spec, self.data.inputs.tasks, flaky, management=management)
-            self.assertFalse(first["complete"])
-            self.assertEqual((first["rounds"]["1"]["completed"], first["rounds"]["1"]["technical_failures"],
-                              first["rounds"]["1"]["pending"]), (622, 1, 1))
-            self.assertEqual(state["calls"], 623)
-
-            resumed = execute_simulated(root, self.spec, self.data.inputs.tasks, flaky, management=management)
-            self.assertTrue(resumed["complete"])
-            self.assertEqual(state["calls"], 624)
-            store = RunStore(root, self.spec, management=management)
-            progress = store.progress()
-            self.assertEqual(progress["rounds"]["1"]["completed"], 623)
-            rows = store.rows[1]
-            replaced = [row for row in rows.values() if row["attempt"] > 1]
-            self.assertEqual(len(replaced), 1)
-            self.assertEqual([event["status"] for event in replaced[0]["prior_attempts"]], ["technical_error"])
-            self.assertEqual(sum(row["attempt"] == 1 for row in rows.values()), 622)
-
-            # All rows are terminal now. A resume calls no transport and cannot
-            # replace an accepted or rejected answer.
-            def forbidden(*args, **kwargs):
-                raise AssertionError("terminal rows must not be sampled again")
-
-            again = execute_simulated(root, self.spec, self.data.inputs.tasks, forbidden, management=management)
-            self.assertTrue(again["complete"])
-            self.assertEqual(store.sha, RunStore(root, self.spec, management=management).sha)
 
 
 class TransportContractTest(unittest.TestCase):

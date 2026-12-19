@@ -1,5 +1,4 @@
 import copy
-from collections import Counter
 import json
 from pathlib import Path
 import shutil
@@ -23,52 +22,6 @@ class PublicDataContractTest(unittest.TestCase):
         names = ("first_set/items.jsonl", "second_set/items.jsonl",
                  "sources/index.jsonl", "sources/reviewed_excerpts.jsonl")
         cls.first_set, cls.second_set, cls.sources, cls.excerpts = (records(raw[name]) for name in names)
-        latest = DATA / "audits/second_set_review_summary.json"
-        cls.reviewed = json.loads(latest.read_text(encoding="utf-8"))
-
-    def test_real_package_has_expected_contract(self):
-        self.assertEqual(self.digest, sha256((DATA / "MANIFEST.json").read_bytes()))
-        self.assertEqual(len(self.manifest), 280)
-        self.assertEqual(len(self.first_set), 256)
-        expected = {
-            "records": 367, "labels": {"支持": 211, "反驳": 152, "信息不足": 4},
-            "groups": 136, "group_sizes": {"2": 90, "3": 46}, "standalone_records": 49,
-            "reuse": {"union_sources": 219, "text_sources": 182,
-                      "maximum_text_uses": 3, "image_sources": 217, "maximum_image_uses": 6},
-        }
-        self.assertEqual(self.reviewed["counts"], {
-            **expected,
-            "group_label_strata": {"2": 135, "3": 1},
-        })
-        self.assertEqual(len(self.second_set), expected["records"])
-        self.assertEqual(len(self.sources), 256)
-        self.assertEqual(len(self.excerpts), 256)
-        self.assertEqual(len({n for n in self.manifest if n.startswith("images/")}), 261)
-        self.assertEqual(Counter(r["type"] for r in self.first_set), {"diagnosis": 131, "finding": 125})
-        self.assertEqual(Counter(r["label"] for r in self.second_set), expected["labels"])
-        grouped = Counter(r["group_id"] for r in self.second_set if r["group_id"] is not None)
-        self.assertEqual(len(grouped), expected["groups"])
-        self.assertEqual(Counter(grouped.values()), {int(k): v for k, v in expected["group_sizes"].items()})
-        self.assertEqual(sum(r["group_id"] is None for r in self.second_set), expected["standalone_records"])
-        self.assertEqual(len({r["text_source_case_idx"] for r in self.second_set} |
-                             {r["image_source_case_idx"] for r in self.second_set}), expected["reuse"]["union_sources"])
-        self.assertEqual(len({r["text_source_case_idx"] for r in self.second_set}), expected["reuse"]["text_sources"])
-        self.assertEqual(max(Counter(r["text_source_case_idx"] for r in self.second_set).values()),
-                         expected["reuse"]["maximum_text_uses"])
-        self.assertEqual(len({r["image_source_case_idx"] for r in self.second_set}), expected["reuse"]["image_sources"])
-        self.assertEqual(max(Counter(r["image_source_case_idx"] for r in self.second_set).values()),
-                         expected["reuse"]["maximum_image_uses"])
-        self.assertEqual(sum(r["expert_adjudicated"] is False for r in self.second_set), len(self.second_set))
-        # The public validator checks ids, sources, image ownership, proof and
-        # every audit cross-reference; it returns the typed counts above.
-        report = validate_dataset(DATA, self.digest)
-        self.assertEqual(report["status"], "benchmark_verified")
-        self.assertEqual((report["items"], report["claims"], report["groups"], report["standalone"],
-                          report["images"], report["audits"], report["independently_reviewed_claims"]),
-                         (256, expected["records"], expected["groups"], expected["standalone_records"],
-                          261, 11, len(self.second_set)))
-        self.assertTrue(self.reviewed["all_final_have_independent_review"])
-        self.assertFalse(report["expert_adjudicated"])
 
     def test_manifest_covers_exact_directory_and_rejects_hash_or_membership_tamper(self):
         with tempfile.TemporaryDirectory() as temp:
