@@ -7,7 +7,7 @@ from benchmark.data import load_dataset, verify_manifest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "data" / "benchmark"
+DATA = ROOT / "benchmark"
 
 
 def digest():

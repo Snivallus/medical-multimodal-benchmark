@@ -41,4 +41,4 @@
 
 格式和指标契约见 [format.md](format.md)，来源角色见 [sources/README.md](sources/README.md)，审核文件索引见 [audits/README.md](audits/README.md)。评测必须由调用者显式提供独立接受的清单 SHA-256；读取器会核对清单本身、完整文件集合以及每个实际字节。自行重算清单只能证明本地一致，不能替代外部验收。
 
-`python -m benchmark.data --data data/benchmark --manifest-sha256 <哈希>` 可离线校验本目录。重新生成清单只应由维护者显式执行，见仓库根说明。
+`python -m benchmark.data --data benchmark --manifest-sha256 <哈希>` 可离线校验本目录。重新生成清单只应由维护者显式执行，见仓库根说明。

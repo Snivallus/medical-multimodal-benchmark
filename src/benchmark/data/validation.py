@@ -114,7 +114,7 @@ def validate_public_audits(root, manifest, first_set, second_set, sources, excer
             "First-set carry-over proof differs from frozen artifacts")
 
     source_manifest = audit["source_excerpt_manifest.json"]
-    require(source_manifest["file"] == "data/benchmark/sources/reviewed_excerpts.jsonl" and
+    require(source_manifest["file"] == "benchmark/sources/reviewed_excerpts.jsonl" and
             source_manifest["kind"] == "reviewed_deidentified_extract" and
             source_manifest["not_full_original"] is True and
             source_manifest["records"] == len(excerpts) and
@@ -341,7 +341,7 @@ def rebuild_manifest(data_dir):
 
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=Path("data/benchmark"))
+    parser.add_argument("--data", type=Path, default=Path("benchmark"))
     parser.add_argument("--manifest-sha256", help="independently accepted manifest digest")
     parser.add_argument("--rebuild-manifest", action="store_true",
                         help="explicitly rebuild the manifest after validating all covered files")

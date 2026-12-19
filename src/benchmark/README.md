@@ -19,8 +19,8 @@ from benchmark.data import (
 CLI：
 
 ```sh
-python -m benchmark.data --data data/benchmark --manifest-sha256 <哈希>
-python -m benchmark.data --data data/benchmark --rebuild-manifest
+python -m benchmark.data --data benchmark --manifest-sha256 <哈希>
+python -m benchmark.data --data benchmark --rebuild-manifest
 ```
 
 ## `benchmark.evaluation`
@@ -44,7 +44,7 @@ from benchmark.evaluation import (
 
 ```sh
 python -m benchmark.evaluation.runner \
-  --dataset data/benchmark --manifest-sha256 <哈希> --output .tmp/eval-run \
+  --dataset benchmark --manifest-sha256 <哈希> --output .tmp/eval-run \
   --experiment-id example --set first_set --repeats 3 \
   --base-url https://服务.主机/v1 --model 模型名 --endpoint-id 非秘密端点标识
 ```
@@ -69,7 +69,7 @@ CLI：
 
 ```sh
 python -m benchmark.reporting.report \
-  --dataset data/benchmark --manifest-sha256 <哈希> \
+  --dataset benchmark --manifest-sha256 <哈希> \
   --run .tmp/eval-run/<experiment-id>/<运行身份SHA-256> \
   --bootstrap-samples 10000 --bootstrap-seed 20261218
 ```

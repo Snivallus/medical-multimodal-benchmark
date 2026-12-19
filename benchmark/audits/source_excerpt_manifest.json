@@ -1,5 +1,5 @@
 {
-  "file": "data/benchmark/sources/reviewed_excerpts.jsonl",
+  "file": "benchmark/sources/reviewed_excerpts.jsonl",
   "kind": "reviewed_deidentified_extract",
   "not_full_original": true,
   "records": 256,

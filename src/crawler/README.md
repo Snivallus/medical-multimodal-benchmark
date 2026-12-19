@@ -6,13 +6,13 @@
 
 ```sh
 python -m crawler fetch \
-  --index data/benchmark/sources/index.jsonl \
+  --index benchmark/sources/index.jsonl \
   --output .tmp/raw-evidence \
   --timeout-s 20 --retries 3 --min-interval-s 1 \
   --max-page-bytes 67108864 --max-image-bytes 134217728 --max-images-per-page 1000
 ```
 
-`--index` 必须指向来源索引；真实索引每行含正整数 `case_idx`、必填 `retrieved_url` 和 `source_url`，以及可选的 `html_sha256`。`--output` 必须由调用者显式指定，不能是索引所在目录或该数据包的父目录，也不能位于其中；即使把索引复制到包外，可识别的冻结数据包及其仓库常见位置仍受保护，避免写入 `data/benchmark`。程序不会在未显式给出输出目录时写任何路径。
+`--index` 必须指向来源索引；真实索引每行含正整数 `case_idx`、必填 `retrieved_url` 和 `source_url`，以及可选的 `html_sha256`。`--output` 必须由调用者显式指定，不能是索引所在目录或该数据包的父目录，也不能位于其中；即使把索引复制到包外，可识别的冻结数据包及其仓库常见位置仍受保护，避免写入 `benchmark`。程序不会在未显式给出输出目录时写任何路径。
 
 `--refresh` 会重新访问已完成案例；只有本次尝试完整成功才推进该案例的 manifest，失败或部分成功会保留上一份完整快照，并记录 `last_refresh_status`、`last_refresh_error` 和 `last_refresh_at`。不带它时，成功案例在跳过之前会逐一重算页面和全部图片的字节数、SHA-256 并检查路径；缺失、截断或被替换会报错停止，绝不会仍报 `complete`。技术失败或图片不完整的案例会重试。`--retries` 是每个 URL 的最大尝试数，`--min-interval-s` 是同一主机请求开始之间的最小间隔；实际网络请求使用 TLS 校验并带固定 User-Agent。程序逐跳处理重定向并限制跳数，每一跳都经过同一主机限速和同一目的地检查；默认会话不使用环境代理，避免绕过检查。运行中断后以同一输出目录重启即可继续。抓取真实站点前请自行确认其条款、robots 要求和合理请求频率。
 

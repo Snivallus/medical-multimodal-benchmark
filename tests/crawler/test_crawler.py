@@ -8,7 +8,7 @@ from crawler import CrawlerError, build_plan, crawl, load_index
 
 
 ROOT = Path(__file__).resolve().parents[2]
-REAL_INDEX = ROOT / "data/benchmark/sources/index.jsonl"
+REAL_INDEX = ROOT / "benchmark/sources/index.jsonl"
 
 
 def public_resolver(host, port):
@@ -53,7 +53,7 @@ class FakeSession:
 
 
 def write_index(root: Path, rows: list[dict]):
-    package = root / "data" / "benchmark"
+    package = root / "benchmark"
     sources = package / "sources"
     sources.mkdir(parents=True)
     path = sources / "index.jsonl"
@@ -361,7 +361,7 @@ class CrawlBehaviorTest(unittest.TestCase):
     def test_copied_index_cannot_place_output_inside_frozen_package(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            package = root / "repo" / "data" / "benchmark"
+            package = root / "repo" / "benchmark"
             (package / "first_set").mkdir(parents=True)
             (package / "second_set").mkdir()
             (package / "sources").mkdir()

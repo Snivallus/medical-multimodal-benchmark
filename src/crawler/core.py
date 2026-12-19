@@ -130,7 +130,7 @@ def _guard_output(index_path: Path, output: Path):
         raise CrawlerError("Output directory must not overlap the source index or benchmark package")
     # The index can be copied outside a package. Protect any identifiable frozen
     # package itself and the usual repository-relative locations as well.
-    for protected in (output, output / "benchmark", output / "data" / "benchmark", *output.parents):
+    for protected in (output, output / "benchmark", *output.parents):
         if _is_frozen_package(protected):
             raise CrawlerError("Output directory must not overlap a frozen benchmark package")
 
