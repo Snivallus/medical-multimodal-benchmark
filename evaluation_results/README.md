@@ -57,4 +57,4 @@ python -m benchmark.records.publish \
 
 ### `gemini-4-hydrogen/batch_1` 的课程项目特例
 
-该目录经人工整理，形式和报告 schema 与正式批次一致，但不满足上面的自动发布门槛，不能称为通过 `benchmark.records.publish` 校验的记录。实际协议是：输出上限由 8192 下调为 **4096**；运行第一、二套题共计划 **1,375** 条（第一套 641 条，按约定排除试跑已成功回答的 `item-0001` 两条请求；第二套全部 734 条）；受余额限制，将同一逻辑 round 按完整题目／主张切成 6 个顺序提交的子 Batch。第一套 641 条全部成功；第二套 734 条中 732 条成功、2 条带影像回答到 4096 上限截断并按模型终态计零，无技术失败。因两条第一套排除项按设计未作答，原 1,377 槽位口径的 `report.json` 为 `complete:false`；全部 1,375 个计划任务均有终态结果，见该目录的 `completion_audit.json`。详细协议、Batch ID、实际费用、原始结果与使用限制见 [该批次的 README](openrouter_api/gemini-4-hydrogen/batch_1/README.md).
+该目录经人工整理，形式和报告 schema 与正式批次一致，但不满足上面的自动发布门槛，不能称为通过 `benchmark.records.publish` 校验的记录。实际协议是：输出上限由 8192 下调为 **4096**；运行第一、二套题共计划 **1,375** 条（第一套 641 条，按约定排除试跑已成功回答的 `item-0001` 两条请求；第二套全部 734 条）；受余额限制，将同一逻辑 round 按完整题目／主张切成 6 个顺序提交的子 Batch。第一套 641 条全部成功；第二套 734 条中 732 条成功、2 条带影像回答到 4096 上限截断并按模型终态计零，无技术失败。因两条第一套排除项按设计未作答，原 1,377 槽位口径的 `report.json` 为 `complete:false`；全部 1,375 个计划任务均有终态结果。六个子 Batch 的 ID 和用量、原始结果与协议身份保留在该批次的 `run_manifest.json`、`round_1/openrouter_results.json` 及 `round_1/results.json` 中.
