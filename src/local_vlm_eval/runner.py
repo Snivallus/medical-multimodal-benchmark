@@ -143,6 +143,8 @@ def server_command(name, model_path, args):
         command += ["--reasoning-parser", spec["reasoning_parser"]]
     if args.max_num_seqs is not None:
         command += ["--max-num-seqs", str(args.max_num_seqs)]
+    if args.max_num_batched_tokens is not None:
+        command += ["--max-num-batched-tokens", str(args.max_num_batched_tokens)]
     if args.encoder_cache_size is not None:
         command += ["--encoder-cache-size", str(args.encoder_cache_size)]
     if args.tensor_parallel_size > 1:
@@ -293,6 +295,7 @@ def run_models(args):
     if not 0 < args.gpu_memory_utilization <= 1:
         raise ValueError("gpu memory utilization must be in (0, 1]")
     for label, value in (("max model len", args.max_model_len), ("max num seqs", args.max_num_seqs),
+                         ("max num batched tokens", args.max_num_batched_tokens),
                          ("encoder cache size", args.encoder_cache_size),
                          ("max tokens", args.max_tokens), ("retries", args.retries),
                          ("timeout", args.timeout_s), ("server start timeout", args.server_start_timeout),
@@ -353,6 +356,8 @@ def parser():
     result.add_argument("--continue-on-service-error", action="store_true")
     result.add_argument("--gpu-memory-utilization", type=float, default=0.90)
     result.add_argument("--max-num-seqs", type=int)
+    result.add_argument("--max-num-batched-tokens", type=int,
+                        help="maximum tokens processed in one vLLM iteration")
     result.add_argument("--encoder-cache-size", type=int,
                         help="explicit multimodal encoder cache capacity in tokens")
     result.add_argument("--max-model-len", type=int)
