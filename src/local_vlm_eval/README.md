@@ -67,6 +67,7 @@ python -m local_vlm_eval \
 ### 模型条件
 
 - `max_model_len` 默认 40960；`glm-4.1v-9b-thinking` 和 `glm-4.6v-flash` 默认 `max_pixels=2500000`，其他模型为 `None`. 基准中 `case-1117-01.png` 为 4032×2374（9.57MP）；GLM-4.6 在无上限时该图请求超过 12 分钟未返回，同一预处理上限下约 1.2 秒返回，因此对 GLM-4.6 也启用该上限并记录为正式输入条件.
+- vLLM 0.35.0 对 `internvl3.5-20b-a4b` 的默认编码器缓存是 2048 tokens；基准中部分图像为 2560 个图像 embedding token，默认配置会以 HTTP 400 拒绝请求. 三个 MoE 的正式重跑显式传入 `--encoder-cache-size 16384`，只扩大视觉编码器缓存容量，不改变图像输入、token 化或采样条件；该值记录在运行 sidecar 中.
 - 只有两个 GLM 模型默认启用 vLLM `glm45` reasoning parser，把 `<think>` 内容分离到 `reasoning_content`；题面与图像不变. 解析器对常见输出包装做确定性容错：Markdown 围栏、`<answer>`/`<think>` 包装、唯一 JSON 对象抽取、无歧义裸答案、常见中文判断短语、数字选项和别名回答键；有效的回答值域仍严格校验. `first_set` 的空 `selected` 作为有效答错计零，而不是解析失败. 每个逐任务结果同时保存模型原始输出 `raw_output` 与解析方式 `parse_mode`.
 - Gemma 4 的 `--limit-mm-per-prompt` 显式关闭 video 与 audio，只保留图像输入的能力.
 - `internvl3.5-8b` 的 GitHub 格式权重需要 `--trust-remote-code`；`internvl3.5-20b-a4b` 的 HF 格式不需要. `internvl3.5-20b-a4b` 使用 MoE 权重，不因 A4B 激活参数而排在小 Dense 之前.

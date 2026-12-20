@@ -28,6 +28,7 @@ class ConfigurationTest(unittest.TestCase):
         self.assertEqual(self.args().workers, 1)
         self.assertEqual(self.args().model_root, "/models")
         self.assertEqual(self.args().gpus, "0")
+        self.assertIsNone(self.args().encoder_cache_size)
         self.assertEqual(self.args().tensor_parallel_size, 1)
         self.assertEqual(MODELS["glm-4.1v-9b-thinking"]["max_pixels"], 2500000)
         self.assertEqual(MODELS["glm-4.6v-flash"]["max_pixels"], 2500000)
@@ -99,6 +100,15 @@ class ConfigurationTest(unittest.TestCase):
         args.gpu_ids = ["0"]
         command = runner.server_command("qwen3-vl-8b", "/models/qwen", args)
         self.assertEqual(command[command.index("--max-num-seqs") + 1], "32")
+
+    def test_explicit_encoder_cache_size_is_forwarded_to_server_command(self):
+        args = self.args("--encoder-cache-size", "0")
+        args.gpu_ids = ["0"]
+        with self.assertRaisesRegex(ValueError, "encoder cache size"):
+            runner.run_models(args)
+        args = self.args("--encoder-cache-size", "16384")
+        command = runner.server_command("internvl3.5-20b-a4b", "/models/internvl20", args)
+        self.assertEqual(command[command.index("--encoder-cache-size") + 1], "16384")
 
     def test_weight_checks_and_parameter_validation(self):
         with tempfile.TemporaryDirectory() as temp:
