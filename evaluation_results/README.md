@@ -22,7 +22,9 @@ evaluation_results/
         └── batch_1/
 ```
 
-`cfff_api/` 与 `local_vlm/` 下的模型目录直接使用服务端模型名. `batch_n` 是该模型的第 $n$ 次完整正式评测; 不同批次不混合汇总，`round_n` 是同一批次内的一次完整作答，三轮共享一个运行身份.
+`cfff_api/` 与 `local_vlm/` 下的模型目录直接使用服务端模型名. `batch_n`
+是该模型已发布批次中的第 $n$ 个完整正式评测; 未发布的完整运行不占用批次号.
+不同批次不混合汇总，`round_n` 是同一批次内的一次完整作答，三轮共享一个运行身份.
 
 每个批次包含:
 
@@ -48,4 +50,4 @@ python -m benchmark.records.publish \
   --run <运行身份目录> --channel cfff_api
 ```
 
-`--channel` 取 `cfff_api` 或 `local_vlm`. 省略 `--batch` 时追加该模型的下一个 `batch_n`; 也可显式指定尚未使用的批次名. 发布要求运行已完整结束三轮、非合成评测，且运行身份记录的 `git.dirty=false`. 已有批次不会被覆盖，未完成运行只留在本地工作目录.
+`--channel` 取 `cfff_api` 或 `local_vlm`. 省略 `--batch` 时追加该模型的下一个 `batch_n`; 也可显式指定尚未使用的批次名. 发布要求运行已完整结束三轮、非合成评测，且运行身份记录的 `git.dirty=false`. 已有批次不会被覆盖，未完成或未发布的运行只留在本地工作目录，不占用批次号.

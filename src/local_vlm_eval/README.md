@@ -84,4 +84,4 @@ python -m benchmark.records.publish \
   --run <运行身份目录> --channel local_vlm
 ```
 
-发布工具只接受完整三轮、非合成、`git.dirty=false` 的运行，并自动追加 `batch_n`；已有批次不会覆盖. 不完整运行留在 `.tmp/`，不要手工改 `results.json` 或 `report.json`.
+发布工具只接受完整三轮、非合成、`git.dirty=false` 的运行，并自动追加 `batch_n`；已有批次不会覆盖. 不完整运行或决定保留为历史的未发布运行留在 `.tmp/`，不占用批次号. 不要手工改 `results.json` 或 `report.json`.
