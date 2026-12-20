@@ -5,6 +5,7 @@ from importlib import import_module
 from benchmark.evaluation.state import RunStore
 from benchmark.evaluation.execution import (
     Response, RetryableError, RunBusyError, execute_simulated, parse_response,
+    parse_response_detailed, response_artifact,
 )
 from benchmark.evaluation.transport import ChatTransport, ServiceError
 
@@ -18,6 +19,8 @@ __all__ = [
     "execute_simulated",
     "make_spec",
     "parse_response",
+    "parse_response_detailed",
+    "response_artifact",
     "run",
     "run_synthetic",
     "synthesize_spec",

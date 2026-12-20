@@ -396,4 +396,5 @@ def summarize_run(spec, documents, *, first_set=(), second_set=()):
                 "Terminal refusal/parse/truncation failures remain zero-scored in denominators",
                 "Round means are unweighted; inspect per-round coverage before comparing",
             "clinical_findings comparisons apply only to Diagnosis",
-            "Claim text-only control is not a measure of visual gain"]}
+            "Claim text-only control is not a measure of visual gain",
+            "Terminal responses retain raw_output; successful ones record parse_mode; recovered wrappers are auditable"]}

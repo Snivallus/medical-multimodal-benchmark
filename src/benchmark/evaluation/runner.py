@@ -44,6 +44,13 @@ def _pause_after(attempt):
     return min(60, 2 ** min(attempt, 6))
 
 
+def _record_response(store, repeat, key, task, response):
+    """Parse and persist one terminal response on the calling thread."""
+    status, prediction, mode = ex.parse_response_detailed(response, task)
+    store.record(repeat, key, status, prediction,
+                 raw_output=ex.response_artifact(response), parse_mode=mode)
+
+
 def _run_pending_serial(store, tasks, repeat, transport, spec, settings, *,
                         should_stop, pause, continue_on_service_error):
     for key in store.pending(repeat):
@@ -66,8 +73,7 @@ def _run_pending_serial(store, tasks, repeat, transport, spec, settings, *,
                 if continue_on_service_error:
                     break
                 raise
-            status, prediction = ex.parse_response(response, tasks[key].task)
-            store.record(repeat, key, status, prediction)
+            _record_response(store, repeat, key, tasks[key].task, response)
             break
     return False
 
@@ -132,8 +138,7 @@ def _run_pending_concurrent(store, tasks, repeat, transport, spec, settings, *,
                         fatal = exc
                 else:
                     try:
-                        status, prediction = ex.parse_response(response, tasks[key].task)
-                        store.record(repeat, key, status, prediction)
+                        _record_response(store, repeat, key, tasks[key].task, response)
                     except Exception as exc:
                         if fatal is None:
                             fatal = exc

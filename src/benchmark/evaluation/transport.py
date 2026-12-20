@@ -89,14 +89,20 @@ def completion_response(raw, model, accepted_response_models=()):
         rt.require(isinstance(message, dict) and message.get("role") == "assistant", "Invalid message")
         refused = message.get("refusal")
         rt.require(refused is None or isinstance(refused, str), "Invalid refusal")
+        reasoning = message.get("reasoning_content")
+        if reasoning is None:
+            reasoning = message.get("reasoning")
+        rt.require(reasoning is None or isinstance(reasoning, str), "Invalid reasoning content")
         finish = choice.get("finish_reason")
         # Unsupported tool calls are model output failures, never retried.
         if finish in ("tool_calls", "function_call"):
-            return ex.Response(None)
+            return ex.Response(None, raw_message=message, raw_finish_reason=finish)
         content = message.get("content")
         rt.require(finish in ("stop", "length", "content_filter") and
                    (content is None or isinstance(content, str)), "Invalid completion envelope")
-        return ex.Response(content, finish_reason=finish, refused=bool(refused))
+        return ex.Response(content, finish_reason=finish, refused=bool(refused),
+                           reasoning_content=reasoning, raw_message=message,
+                           raw_finish_reason=finish)
     except (KeyError, IndexError, TypeError, ValueError, RecursionError):
         raise ServiceError("Invalid service response") from None
 

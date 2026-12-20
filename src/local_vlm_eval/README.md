@@ -67,7 +67,8 @@ python -m local_vlm_eval \
 ### 模型条件
 
 - `max_model_len` 默认 40960；只有 `glm-4.1v-9b-thinking` 默认 `max_pixels=2500000`，新模型不照搬.
-- 只有两个 GLM 模型默认启用 vLLM `glm45` reasoning parser，把 `<think>` 内容分离到 `reasoning_content`；题面、图像和严格 `parse_response` 不变.
+- 只有两个 GLM 模型默认启用 vLLM `glm45` reasoning parser，把 `<think>` 内容分离到 `reasoning_content`；题面与图像不变. 解析器对常见输出包装做确定性容错：Markdown 围栏、`<answer>`/`<think>` 包装、唯一 JSON 对象抽取和无歧义裸答案；有效的回答字段及其取值域仍严格校验. 每个逐任务结果同时保存模型原始输出 `raw_output` 与解析方式 `parse_mode`.
+- `glm-4.6v-flash` 额外使用 `--encoder-cache-size 8192`：基准中的 `case-1117-01.png`（4032×2374）会生成 6120 个图像嵌入 token，超过未设置该参数时的 6084 缓存上限；该调整只增加编码器缓存，不改变题面、图像预处理或模型输入.
 - Gemma 4 的 `--limit-mm-per-prompt` 显式关闭 video 与 audio，只保留图像输入的能力.
 - `internvl3.5-8b` 的 GitHub 格式权重需要 `--trust-remote-code`；`internvl3.5-20b-a4b` 的 HF 格式不需要. `internvl3.5-20b-a4b` 使用 MoE 权重，不因 A4B 激活参数而排在小 Dense 之前.
 - 新模型使用 `bfloat16`，不做量化. GPU 5 不作为正式 GPU；每次启动前重新检查 `nvidia-smi`.

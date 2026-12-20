@@ -32,6 +32,10 @@ evaluation_results/
 - `round_n/report.json`: 与批次报告相同 schema 的单轮报告，只含该轮指标，`expected_rounds` 为 $1$.
 
 CFFF API 与 Local VLM 使用同一套结果和报告格式. 单轮及批次报告都不连接模型，也不修改原始结果.
+新协议下的逐任务结果行包含 `raw_output` 与 `parse_mode`: `raw_output` 保留模型原始
+assistant message 和 finish_reason，`parse_mode` 记录严格 JSON、包装归一化、文本内唯一
+JSON 抽取、无歧义裸答案或 reasoning 回退. 完整的模型原始回答不会只存在于工作目录；
+`results.json` 随批次一起发布. 旧严格协议下已发布的批次可能不含这两个字段.
 
 ## 发布
 

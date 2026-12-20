@@ -5,24 +5,75 @@ from unittest import mock
 from benchmark._core import IntegrityError, canonical
 from benchmark.evaluation import (
     ChatTransport, Response, RetryableError, ServiceError, parse_response,
+    parse_response_detailed,
 )
 from benchmark.evaluation import transport
+from benchmark.evaluation.execution import response_artifact
 
 
 class ResponseContractTest(unittest.TestCase):
-    def test_strict_selection_and_claim_parsing(self):
-        self.assertEqual(parse_response(Response('{"selected":["C","A"],"reason":"合成理由"}'), "first_set"),
-                         ("success", ["A", "C"]))
-        self.assertEqual(parse_response(Response('{"verdict":"B","why":"合成理由"}'), "second_set"),
-                         ("success", "反驳"))
-        for bad in ('{"selected":["A"],"reason":"x","extra":1}', '{"selected":[],"reason":"x"}',
-                    '{"selected":["A","A"],"reason":"x"}', "not json"):
+    def test_tolerant_selection_and_claim_parsing(self):
+        self.assertEqual(parse_response_detailed(
+            Response('{"selected":["C","A"],"reason":"合成理由"}'), "first_set"),
+            ("success", ["A", "C"], "strict"))
+        self.assertEqual(parse_response_detailed(
+            Response('{"selected":["A"],"reason":"x","extra":1}'), "first_set"),
+            ("success", ["A"], "normalized"))
+        self.assertEqual(parse_response_detailed(
+            Response('{"selected":"A,C","reason":"x"}'), "first_set"),
+            ("success", ["A", "C"], "normalized"))
+        self.assertEqual(parse_response_detailed(
+            Response('{"selected":["a"],"reason":"x"}'), "first_set"),
+            ("success", ["A"], "normalized"))
+        self.assertEqual(parse_response_detailed(
+            Response('{"selected":["A"]}'), "first_set"),
+            ("success", ["A"], "normalized"))
+        self.assertEqual(parse_response_detailed(
+            Response('```json\n{"selected":["A"],"reason":"x"}\n```'), "first_set"),
+            ("success", ["A"], "normalized"))
+        self.assertEqual(parse_response_detailed(
+            Response('<answer>{"selected":["A"],"reason":"x"}'), "first_set"),
+            ("success", ["A"], "normalized"))
+        self.assertEqual(parse_response_detailed(
+            Response('答案是 {"selected":["B"],"reason":"x"}'), "first_set"),
+            ("success", ["B"], "extracted"))
+        self.assertEqual(parse_response_detailed(Response("A,C"), "first_set"),
+                         ("success", ["A", "C"], "bare"))
+        self.assertEqual(parse_response_detailed(Response('["A","C"]'), "first_set"),
+                         ("success", ["A", "C"], "bare"))
+        self.assertEqual(parse_response_detailed(Response('{"verdict":"B","why":"合成理由"}'), "second_set"),
+                         ("success", "反驳", "strict"))
+        self.assertEqual(parse_response_detailed(Response('{"verdict":"b","why":"合成理由"}'), "second_set"),
+                         ("success", "反驳", "normalized"))
+        self.assertEqual(parse_response_detailed(Response("B：反驳"), "second_set"),
+                         ("success", "反驳", "bare"))
+        self.assertEqual(parse_response_detailed(Response("A = 支持"), "second_set"),
+                         ("success", "支持", "bare"))
+        for bad in ('{"selected":[],"reason":"x"}', '{"selected":["A","A"],"reason":"x"}',
+                    "not json",
+                    '{"selected":["A"],"reason":"x"} {"selected":["B"],"reason":"y"}'):
             self.assertEqual(parse_response(Response(bad), "first_set"), ("parse_error", None))
+        self.assertEqual(parse_response(Response('{"verdict":"D","why":"x"}'), "second_set"),
+                         ("parse_error", None))
         self.assertEqual(parse_response(Response("{", finish_reason="length"), "first_set"),
                          ("truncated_unparseable", None))
         self.assertEqual(parse_response(Response(None, refused=True), "second_set"), ("refusal", None))
         self.assertEqual(parse_response(Response(None, finish_reason="content_filter"), "second_set"),
                          ("refusal", None))
+        self.assertEqual(parse_response_detailed(Response("", reasoning_content='{"verdict":"A","why":"x"}'),
+                                                 "second_set"),
+                         ("success", "支持", "reasoning"))
+
+    def test_raw_artifact_retains_message_and_reasoning(self):
+        raw = response_artifact(Response(
+            '<answer>{"selected":["A"],"reason":"x"}',
+            raw_message={"role": "assistant", "content": "<answer>...",
+                         "reasoning_content": "思考"},
+            raw_finish_reason="stop"))
+        self.assertEqual(raw["message"]["content"], "<answer>...")
+        self.assertEqual(raw["message"]["reasoning_content"], "思考")
+        self.assertEqual(raw["finish_reason"], "stop")
+        self.assertFalse(raw["refused"])
 
 
 class TransportContractTest(unittest.TestCase):
@@ -73,12 +124,15 @@ class TransportContractTest(unittest.TestCase):
                 super().__init__(*args, **kwargs)
                 self.response.status = 200
                 self.response.read = lambda limit=-1: json.dumps({
-                    "model": "demo-model", "choices": [{"message": {"role": "assistant", "content": "ok"},
+                    "model": "demo-model", "choices": [{"message": {"role": "assistant", "content": "ok",
+                                                                    "reasoning_content": "思考"},
                                                         "finish_reason": "stop"}],
                 }).encode("utf-8")
         with mock.patch.object(transport.http.client, "HTTPSConnection", FakeOk):
             result = adapter(messages, model=model, inference=inference, timeout_s=3)
         self.assertEqual(result.content, "ok")
+        self.assertEqual(result.reasoning_content, "思考")
+        self.assertEqual(result.raw_message["reasoning_content"], "思考")
         self.assertFalse(result.refused)
 
         class FakeAuth(FakeConnection):

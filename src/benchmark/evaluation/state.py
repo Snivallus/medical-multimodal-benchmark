@@ -14,12 +14,16 @@ from benchmark.data.prepare import (
 )
 
 
+PARSE_MODES = ("strict", "normalized", "extracted", "bare", "reasoning")
+
+
 class RunStore:
     """Durable per-run state. Callers must serialize writes to one store.
 
     A condition change selects a new full-hash directory under the experiment.
     Technical errors remain pending. Completed wrong/invalid/refused answers are
-    terminal and cannot be replaced by a more favourable second sample.
+    terminal and cannot be replaced by a more favourable second sample. Completed
+    response rows retain the raw assistant output and the deterministic parse mode.
     """
 
     def __init__(self, root, spec, *, management):
@@ -75,6 +79,9 @@ class RunStore:
                     previous = {**row, "attempt": number, "status": "technical_error", "prediction": None,
                                 "updated_at": row["prior_attempts"][number - 1]["at"],
                                 "prior_attempts": row["prior_attempts"][:number - 1]}
+                    if "raw_output" in previous:
+                        previous["raw_output"] = None
+                        previous["parse_mode"] = None
                 require(fingerprint(previous) == checkpoint["sha256"], "Checkpointed result changed")
 
     def result_path(self, repeat):
@@ -90,9 +97,11 @@ class RunStore:
 
     def _validate_row(self, repeat, key, row):
         require(key in self.tasks, "Unknown saved task")
-        require(isinstance(row, dict) and set(row) == {
+        base = {
             "repeat", "key", "request_sha256", "status", "prediction", "attempt", "updated_at",
-            "prior_attempts"}, "Invalid result schema")
+            "prior_attempts"}
+        require(isinstance(row, dict) and set(row) in (base, base | {"raw_output", "parse_mode"}),
+                "Invalid result schema")
         require(row["repeat"] == repeat and row["key"] == key and
                 row["request_sha256"] == self.tasks[key]["request_sha256"], "Mismatched result request")
         require(row["status"] in STATUSES, "Unknown result status")
@@ -114,6 +123,19 @@ class RunStore:
                     len(set(prediction)) == len(prediction), "Invalid parsed selection")
         else:
             require(prediction in LABELS, "Invalid parsed verdict")
+        if "raw_output" in row:
+            raw = row["raw_output"]
+            mode = row["parse_mode"]
+            if row["status"] in FINAL_STATUSES:
+                require(isinstance(raw, dict) and set(raw) == {"message", "finish_reason", "refused"} and
+                        isinstance(raw["message"], dict) and isinstance(raw["finish_reason"], str) and
+                        type(raw["refused"]) is bool, "Invalid raw output")
+            else:
+                require(raw is None, "Invalid raw output")
+            if row["status"] == "success":
+                require(isinstance(mode, str) and mode in PARSE_MODES, "Invalid parse mode")
+            else:
+                require(mode is None, "Invalid parse mode")
 
     def pending(self, repeat):
         self.result_path(repeat)
@@ -122,7 +144,7 @@ class RunStore:
         # Internal order carries no group/label/source or presentation ordinal.
         return sorted(remaining, key=lambda key: fingerprint([self.sha, repeat, self.tasks[key]["request_sha256"]]))
 
-    def record(self, repeat, key, status, prediction=None):
+    def record(self, repeat, key, status, prediction=None, *, raw_output=None, parse_mode=None):
         self.result_path(repeat)
         require(key in self.tasks, "Unknown result task")
         previous = self.rows[repeat].get(key)
@@ -131,7 +153,8 @@ class RunStore:
                "status": status, "prediction": copy.deepcopy(prediction),
                "attempt": previous["attempt"] + 1 if previous else 1, "updated_at": utc_now(),
                "prior_attempts": (copy.deepcopy(previous["prior_attempts"]) + [{
-                   "status": previous["status"], "at": previous["updated_at"]}]) if previous else []}
+                   "status": previous["status"], "at": previous["updated_at"]}]) if previous else [],
+               "raw_output": copy.deepcopy(raw_output), "parse_mode": parse_mode}
         self._validate_row(repeat, key, row)
         rows = {**self.rows[repeat], key: row}
         atomic_json(self.result_path(repeat), {"identity_sha256": self.sha, "rows": rows})

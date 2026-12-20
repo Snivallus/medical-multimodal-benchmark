@@ -1,4 +1,4 @@
-"""Offline loading, strict parsing and serialized execution machinery.
+"""Offline loading, tolerant answer parsing and serialized execution machinery.
 
 No client, credentials, network call or evaluation CLI is provided. The caller
 supplies a transport; this module is tested only with synthetic transports.
@@ -26,13 +26,217 @@ class Response:
     content: str | None
     finish_reason: str = "stop"
     refused: bool = False
+    reasoning_content: str | None = None
+    raw_message: dict | None = None
+    raw_finish_reason: str | None = None
 
 
-def parse_response(response, task):
-    """Parse the entire JSON object, without salvaging letters from prose.
+PARSE_MODES = state.PARSE_MODES
 
-    Valid JSON at a length limit remains usable. Refusals and all malformed
-    responses are terminal. Selecting all five options is valid syntax.
+
+def response_artifact(response):
+    """Return the persisted raw assistant output without normalizing it."""
+    message = response.raw_message
+    if message is None:
+        message = {"role": "assistant", "content": response.content}
+        if response.reasoning_content is not None:
+            message["reasoning_content"] = response.reasoning_content
+        if response.refused:
+            message["refusal"] = "refused"
+    return {
+        "message": copy.deepcopy(message),
+        "finish_reason": response.raw_finish_reason or response.finish_reason,
+        "refused": bool(response.refused),
+    }
+
+
+def _strict_decoder():
+    def pairs(values):
+        result = {}
+        for key, value in values:
+            if key in result:
+                raise ValueError("Duplicate JSON field")
+            result[key] = value
+        return result
+
+    def constant(_):
+        raise ValueError("Non-finite JSON number")
+
+    return json.JSONDecoder(object_pairs_hook=pairs, parse_constant=constant)
+
+
+def _json_values(text):
+    """Find top-level JSON objects/arrays embedded in surrounding text."""
+    decoder = _strict_decoder()
+    values = []
+    index = 0
+    while index < len(text):
+        positions = [position for position in (text.find("{", index), text.find("[", index))
+                     if position >= 0]
+        if not positions:
+            break
+        start = min(positions)
+        try:
+            value, end = decoder.raw_decode(text, start)
+        except (ValueError, TypeError, RecursionError):
+            index = start + 1
+            continue
+        values.append(value)
+        index = end
+    return values
+
+
+def _walk_dicts(value):
+    if isinstance(value, dict):
+        yield value
+        for item in value.values():
+            yield from _walk_dicts(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _walk_dicts(item)
+
+
+_FENCE = re.compile(r"(`{3,}|~{3,})\s*(?:json)?\s*$", re.IGNORECASE)
+_SELECTION = re.compile(
+    r"""^\s*(?:(?:答案|选择|选项|selected)\s*[:：=]?\s*)?
+    ((?:[A-E](?:(?:\s*[,，、;；]\s*|\s+)[A-E])*)|(?:[A-E]{1,5}))
+    \s*[。.]?\s*$""", re.IGNORECASE | re.VERBOSE)
+_VERDICT = re.compile(
+    r"""^\s*(?:(?:答案|判断|结论|verdict)\s*[:：=]?\s*)?
+    (?:([ABC])(?:\s*[,，、;；:：=\-—]?\s*(支持|反驳|信息不足))?|(支持|反驳|信息不足))
+    \s*[。.]?\s*$""", re.IGNORECASE | re.VERBOSE)
+_LABEL_BY_VERDICT = {"A": "支持", "B": "反驳", "C": "信息不足"}
+
+
+def _strip_wrappers(text):
+    text = text.lstrip("\ufeff").strip()
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.IGNORECASE | re.DOTALL)
+    text = re.sub(r"^\s*</think>\s*", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"</?answer>", "", text, flags=re.IGNORECASE).strip()
+    lines = text.splitlines()
+    if len(lines) >= 2 and _FENCE.fullmatch(lines[0].strip()) and re.fullmatch(r"(`{3,}|~{3,})", lines[-1].strip()):
+        if lines[0].strip()[0] == lines[-1].strip()[0]:
+            return "\n".join(lines[1:-1]).strip()
+    return text
+
+
+def _selected_from_value(value, *, relaxed):
+    if isinstance(value, str):
+        if not relaxed:
+            return None
+        match = _SELECTION.fullmatch(value)
+        if not match:
+            return None
+        value = re.findall(r"[A-E]", match.group(1).upper())
+    if isinstance(value, list) and relaxed:
+        value = [item.strip().upper() if isinstance(item, str) else item for item in value]
+    if not (isinstance(value, list) and 1 <= len(value) <= 5 and
+            all(isinstance(item, str) and item in tuple("ABCDE") for item in value) and
+            len(value) == len(set(value))):
+        return None
+    return sorted(value)
+
+
+def _verdict_from_value(value):
+    if not isinstance(value, str):
+        return None
+    match = _VERDICT.fullmatch(value)
+    if not match:
+        return None
+    letter = match.group(1)
+    label = match.group(2) or match.group(3)
+    if letter and label and _LABEL_BY_VERDICT[letter.upper()] != label:
+        return None
+    if label:
+        return label
+    return _LABEL_BY_VERDICT[letter.upper()]
+
+
+def _answer_from_value(value, task, *, exact):
+    if not isinstance(value, dict):
+        return None
+    if task == "first_set":
+        if exact:
+            if set(value) != {"selected", "reason"} or not isinstance(value.get("reason"), str) or not value["reason"].strip():
+                return None
+            return _selected_from_value(value.get("selected"), relaxed=False)
+        return _selected_from_value(value.get("selected"), relaxed=True)
+    if exact:
+        if set(value) != {"verdict", "why"} or not isinstance(value.get("why"), str) or not value["why"].strip():
+            return None
+        return _LABEL_BY_VERDICT.get(value.get("verdict"))
+    return _verdict_from_value(value.get("verdict"))
+
+
+def _parse_json_payload(text, task, *, exact):
+    try:
+        value = strict_json(text)
+    except (ValueError, TypeError, RecursionError):
+        return None
+    return _answer_from_value(value, task, exact=exact)
+
+
+def _extract_json_answer(text, task):
+    candidates = []
+    for value in _json_values(text):
+        for item in _walk_dicts(value):
+            if (task == "first_set" and "selected" in item) or (task == "second_set" and "verdict" in item):
+                candidates.append(item)
+    if len(candidates) != 1:
+        return None
+    return _answer_from_value(candidates[0], task, exact=False)
+
+
+def _parse_bare_answer(text, task):
+    stripped = text.strip()
+    if stripped.startswith(("[", '"')):
+        try:
+            value = strict_json(stripped)
+        except (ValueError, TypeError, RecursionError):
+            pass
+        else:
+            if task == "first_set":
+                return _selected_from_value(value, relaxed=True)
+            return _verdict_from_value(value)
+    if task == "first_set":
+        return _selected_from_value(text, relaxed=True)
+    return _verdict_from_value(text)
+
+
+def _parse_text(text, task):
+    result = _parse_json_payload(text, task, exact=True)
+    if result is not None:
+        return result, "strict"
+    result = _parse_json_payload(text, task, exact=False)
+    if result is not None:
+        return result, "normalized"
+    normalized = _strip_wrappers(text)
+    if normalized != text:
+        result = _parse_json_payload(normalized, task, exact=True)
+        if result is not None:
+            return result, "normalized"
+        result = _parse_json_payload(normalized, task, exact=False)
+        if result is not None:
+            return result, "normalized"
+    result = _extract_json_answer(normalized, task)
+    if result is not None:
+        return result, "extracted"
+    result = _parse_bare_answer(normalized, task)
+    if result is not None:
+        return result, "bare"
+    return None, None
+
+
+def parse_response_detailed(response, task):
+    """Parse an answer with deterministic recovery of common wrapper mistakes.
+
+    The answer-bearing value is always validated. Recovery is limited to
+    removing Markdown fences and reasoning/answer tags, finding one unique JSON
+    object in surrounding text, accepting an unambiguous bare selection or
+    verdict, and relaxing rationale/extra-field/lowercase variations. If the
+    final content is empty, the reasoning channel is tried as a last resort.
+    Full model output is retained separately in the persisted result, so the
+    strict/normalized recovery mode remains auditable.
     """
     rt.require(task in rt.TASK_KINDS, "Unknown task")
     rt.require(isinstance(response, Response) and type(response.refused) is bool and
@@ -40,25 +244,22 @@ def parse_response(response, task):
                (response.content is None or isinstance(response.content, str)),
                "Invalid transport response envelope")
     if response.refused or response.finish_reason == "content_filter":
-        return "refusal", None
+        return "refusal", None, None
+    content = response.content or ""
+    result, mode = _parse_text(content, task)
+    if result is None and not content.strip() and response.reasoning_content:
+        result, _ = _parse_text(response.reasoning_content, task)
+        mode = "reasoning" if result is not None else None
+    if result is not None:
+        return "success", result, mode
     failure = "truncated_unparseable" if response.finish_reason == "length" else "parse_error"
-    try:
-        value = strict_json(response.content or "")
-        if task == "first_set":
-            rt.require(isinstance(value, dict) and set(value) == {"selected", "reason"}, "Invalid fields")
-            chosen = value["selected"]
-            rt.text_field(value["reason"])
-            rt.require(isinstance(chosen, list) and 1 <= len(chosen) <= 5 and
-                       all(isinstance(v, str) and v in tuple("ABCDE") for v in chosen) and
-                       len(chosen) == len(set(chosen)), "Invalid selections")
-            return "success", sorted(chosen)
-        rt.require(isinstance(value, dict) and set(value) == {"verdict", "why"}, "Invalid fields")
-        rt.text_field(value["why"])
-        rt.require(isinstance(value["verdict"], str) and value["verdict"] in ("A", "B", "C"),
-                   "Invalid verdict")
-        return "success", dict(zip("ABC", rt.LABELS))[value["verdict"]]
-    except (ValueError, TypeError, RecursionError):
-        return failure, None
+    return failure, None, None
+
+
+def parse_response(response, task):
+    """Compatibility wrapper returning only the terminal status and prediction."""
+    status, prediction, _ = parse_response_detailed(response, task)
+    return status, prediction
 
 
 def load_frozen(root, manifest_name, expected_manifest_sha256, selections, *, preprocessing=None):
@@ -321,7 +522,8 @@ def execute_simulated(root, spec, tasks, transport, *, management, pause=lambda 
                         if attempt + 1 < settings["retries"]:
                             pause(min(60, 2 ** min(attempt, 6)))
                         continue
-                    status, prediction = parse_response(response, task_map[key].task)
-                    store.record(repeat, key, status, prediction)
+                    status, prediction, mode = parse_response_detailed(response, task_map[key].task)
+                    store.record(repeat, key, status, prediction,
+                                 raw_output=response_artifact(response), parse_mode=mode)
                     break
         return store.progress()

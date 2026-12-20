@@ -100,6 +100,8 @@ class ConcurrentRunnerTest(unittest.TestCase):
         store, _ = self.run_concurrent(work, transport, retries=3)
         key = next(iter(store.rows[1]))
         self.assertEqual(store.rows[1][key]["status"], "parse_error")
+        self.assertEqual(store.rows[1][key]["raw_output"]["message"]["content"], "not json")
+        self.assertIsNone(store.rows[1][key]["parse_mode"])
         self.assertEqual(calls, 1)
         self.assertTrue(store.progress()["complete"])
 
@@ -124,6 +126,7 @@ class ConcurrentRunnerTest(unittest.TestCase):
         self.assertEqual(failed_calls, 5)
         self.assertFalse(store.progress()["complete"])
         self.assertEqual({row["status"] for row in store.rows[1].values()}, {"technical_error"})
+        self.assertTrue(all(row["raw_output"] is None for row in store.rows[1].values()))
 
         success_calls = 0
 
@@ -136,6 +139,9 @@ class ConcurrentRunnerTest(unittest.TestCase):
         self.assertEqual(success_calls, 5)
         self.assertTrue(store.progress()["complete"])
         self.assertEqual({row["status"] for row in store.rows[1].values()}, {"success"})
+        self.assertTrue(all(row["parse_mode"] == "strict" for row in store.rows[1].values()))
+        self.assertTrue(all(row["raw_output"]["message"]["content"].startswith("{")
+                            for row in store.rows[1].values()))
 
         def forbidden(messages, *, model, inference, timeout_s):
             raise AssertionError("a successful terminal answer was resampled")
