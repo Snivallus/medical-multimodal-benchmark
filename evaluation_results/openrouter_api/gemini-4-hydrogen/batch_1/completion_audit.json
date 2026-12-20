@@ -1,25 +1,36 @@
 {
-  "explanation": "The official report leaves the two excluded smoke requests unattempted (expected 256, scored 255 in Overall clinical_only and clinical_image). Every one of the 641 planned requests has a terminal parsed response. No result is fabricated for the two exclusions.",
+  "explanation": "The official report leaves only the two excluded first-set smoke requests unattempted. All 1,375 planned requests (641 first set + 734 second set) have a terminal result. Two second-set image condition responses reached the 4096-token cap and are terminal truncated_unparseable zero scores, not technical failures.",
   "finish_reasons": {
-    "stop": 641
+    "length": 2,
+    "stop": 1373
   },
   "official_report_complete": false,
-  "original_benchmark_expected_slots": 643,
+  "original_benchmark_expected_slots": 1377,
   "parse_failures": 0,
   "parse_modes": {
-    "normalized": 455,
-    "strict": 186
+    "None": 2,
+    "normalized": 705,
+    "strict": 668
   },
-  "planned_requests": 641,
+  "planned_first_set": 641,
+  "planned_requests": 1375,
   "planned_scope_complete": true,
-  "protocol_sha256": "21a4a434803b2ebca56e8f769346c50d8deb9ab6756420055eb14a3db76e09e2",
-  "raw_result_rows": 641,
+  "planned_second_set": 734,
+  "protocol_sha256": {
+    "first_set": "21a4a434803b2ebca56e8f769346c50d8deb9ab6756420055eb14a3db76e09e2",
+    "second_set": "137cff97f10b28445dee88d1ce3b8e1bda8b83759735fe381f223a935e4efea8"
+  },
+  "raw_result_rows": 1375,
   "refusals": 0,
-  "schema": "openrouter-first-set-4096-completion-audit-1",
-  "success": 641,
+  "schema": "openrouter-batch-1-4096-completion-audit-1",
+  "success": 1373,
   "technical_errors": 0,
-  "truncated_unparseable": 0,
+  "truncated_task_keys": [
+    "[\"second_set\",\"claim-0479\",\"clinical_image\"]",
+    "[\"second_set\",\"claim-0002\",\"clinical_image\"]"
+  ],
+  "truncated_unparseable": 2,
   "unattempted_by_design": 2,
-  "unique_custom_ids": 641,
-  "unique_task_keys": 641
+  "unique_custom_ids": 1375,
+  "unique_task_keys": 1375
 }
