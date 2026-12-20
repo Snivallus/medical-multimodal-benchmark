@@ -6,7 +6,7 @@ from unittest import mock
 
 from PIL import Image
 
-from benchmark._core import IntegrityError, atomic_json, fingerprint, strict_json
+from benchmark._core import IntegrityError, atomic_json, fingerprint, sha256, strict_json
 from benchmark.records import publish_run
 from benchmark.reporting import metrics
 from tests.benchmark.reporting.test_metrics import SyntheticRun, item
@@ -124,6 +124,67 @@ class PublishTest(unittest.TestCase):
         with self.assertRaisesRegex(IntegrityError, "directory name"):
             self.publish(run=unsafe_run, report=unsafe_report)
         self.assertFalse(self.results_root.exists())
+
+    def test_openrouter_single_round_publishes_raw_batch_evidence(self):
+        from openrouter_batch_eval import runner as batch_runner
+        from openrouter_batch_eval.transport import adapter_identity, submission
+
+        work = SyntheticRun(self.root, [item("or")], repeats=1)
+        work.conditions.update(
+            model={"name": "gemini-4-hydrogen", "version": None, "endpoint_id": "openrouter-batch"},
+            inference=dict(batch_runner.tr.INFERENCE), git_commit="test-commit", git_dirty=False)
+        work.spec = metrics.make_scored_spec(work.inputs, first_set=work.first_set,
+                                             second_set=work.second_set, **work.conditions)
+        adapter = adapter_identity()
+        work.spec["dataset_files"]["@openrouter/adapter"] = fingerprint(adapter)
+        work.spec["dataset_files"].update(batch_runner.implementation_hashes())
+        (self.root / "images").mkdir()
+        (self.root / "images/case.png").write_bytes((self.root / "image.png").read_bytes())
+        atomic_json(self.root / "MANIFEST.json", {
+            "images/case.png": sha256((self.root / "images/case.png").read_bytes())})
+        work.rows_identity = fingerprint(work.spec)
+        work.rows = {1: {}}
+        work.fill()
+        documents = work.documents()
+        run = self.root / "work" / "synthetic-metrics" / work.rows_identity
+        atomic_json(run / "run_manifest.json",
+                    {"identity": work.spec, "identity_sha256": work.rows_identity})
+        atomic_json(run / "r1" / "results.json", documents[1])
+        payload, custom_ids = submission(work.spec, work.inputs.tasks, self.root, adapter)
+        evidence = [{"custom_id": cid} for cid in custom_ids]
+        atomic_json(run / "openrouter_job.json", {
+            "schema": "openrouter-batch-job-1", "identity_sha256": work.rows_identity,
+            "batch_id": "batch-or-1", "adapter_identity": adapter,
+            "request_sha256": fingerprint(payload),
+            "result_sha256": fingerprint(evidence)})
+        atomic_json(run / "r1" / "openrouter_results.json", {
+            "schema": "openrouter-batch-results-1", "identity_sha256": work.rows_identity,
+            "batch_id": "batch-or-1", "received_at": "synthetic-time", "results": evidence})
+        report = {**work.report(), "schema": "benchmark-saved-report", "synthetic_only": False,
+                  "formal_model_evaluation": True, "model": dict(work.spec["model"])}
+        changed = copy.deepcopy(strict_json((run / "openrouter_job.json").read_bytes()))
+        changed["request_sha256"] = "0" * 64
+        atomic_json(run / "openrouter_job.json", changed)
+        with mock.patch("benchmark.records.publish.analyze_saved", return_value=report), \
+                mock.patch("benchmark.data.dataset.load_dataset", return_value=work):
+            with self.assertRaisesRegex(IntegrityError, "request differs"):
+                publish_run(self.root, "a" * 64, run, channel="openrouter_api",
+                            results_root=self.results_root)
+        atomic_json(run / "openrouter_job.json", {
+            "schema": "openrouter-batch-job-1", "identity_sha256": work.rows_identity,
+            "batch_id": "batch-or-1", "adapter_identity": adapter,
+            "request_sha256": fingerprint(payload), "result_sha256": fingerprint(evidence)})
+        with mock.patch("benchmark.records.publish.analyze_saved", return_value=report), \
+                mock.patch("benchmark.data.dataset.load_dataset", return_value=work):
+            result = publish_run(self.root, "a" * 64, run, channel="openrouter_api",
+                                 batch="batch_1", results_root=self.results_root)
+        self.assertEqual(result["rounds"], 1)
+        target = self.results_root / "openrouter_api/gemini-4-hydrogen/batch_1"
+        self.assertEqual(set(strict_json((target / "report.json").read_bytes())["rounds"]), {"1"})
+        self.assertEqual(strict_json((target / "openrouter_job.json").read_bytes())["batch_id"], "batch-or-1")
+        self.assertEqual(len(strict_json((target / "round_1/openrouter_results.json").read_bytes())["results"]), 3)
+        with self.assertRaisesRegex(IntegrityError, "requires one round"):
+            self.publish(run=run, report=report, channel="cfff_api")
 
 
 if __name__ == "__main__":

@@ -92,9 +92,9 @@ python -m benchmark.reporting.report \
 from benchmark.records import publish_run
 ```
 
-`publish_run(dataset_root, expected_manifest_sha256, run, *, channel, batch=None, results_root=Path("evaluation_results"))` 重新校验一次已结束的本地运行，并一次写入可追踪的批次目录. 只接受完整三轮、非合成，且运行身份记录 `git.dirty=false` 的结果; 省略 `batch` 时选择下一个 `batch_n`，已有批次拒绝覆盖，失败不会留下半成品.
+`publish_run(dataset_root, expected_manifest_sha256, run, *, channel, batch=None, results_root=Path("evaluation_results"))` 重新校验一次已结束的本地运行，并一次写入可追踪的批次目录. `cfff_api` 与 `local_vlm` 只接受完整三轮，`openrouter_api` 只接受完整一轮；均须非合成，且运行身份记录 `git.dirty=false`. 省略 `batch` 时选择下一个 `batch_n`，已有批次拒绝覆盖，失败不会留下半成品.
 
-每个 `<results_root>/<channel>/<model>/batch_n/` 含 `run_manifest.json`、批次 `report.json`，以及 `round_n/results.json` 和 `round_n/report.json`. `channel` 为 `cfff_api` 或 `local_vlm`; 单轮报告沿用完整报告 schema，但只含该轮且 `expected_rounds` 为 $1$. 格式与使用规则见 [评测记录说明](../../evaluation_results/README.md).
+每个 `<results_root>/<channel>/<model>/batch_n/` 含 `run_manifest.json`、批次 `report.json`，以及 `round_n/results.json` 和 `round_n/report.json`. `channel` 为 `cfff_api`、`local_vlm` 或 `openrouter_api`; 单轮报告沿用完整报告 schema，但只含该轮且 `expected_rounds` 为 $1$. OpenRouter 渠道另保留异步请求与原始 Batch 结果证据. 格式与使用规则见 [评测记录说明](../../evaluation_results/README.md).
 
 CLI:
 
