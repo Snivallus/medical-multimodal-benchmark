@@ -1,10 +1,11 @@
 # `openrouter_batch_eval`: OpenRouter 单轮 Batch 通道
 
-本包把冻结基准投影为标准 OpenRouter Chat Completions Batch 请求，供
-`google/gemini-4-hydrogen:batch` 进行一次完整的 $1{,}377$ 条单轮评测。代码不读取
-dotenv；只有显式执行 `submit` 或 `smoke` 才访问凭据和 OpenRouter。
+本包把冻结基准投影为标准 OpenRouter Chat Completions Batch 请求。它保留
+`google/gemini-4-hydrogen:batch` 的第一轮协议，并在 `terra.py` 中增加
+`openai/gpt-6.1-terra:batch` 的固定协议。代码不读取 dotenv；只有显式执行
+`submit` 或 `smoke` 才访问凭据和 OpenRouter。
 
-## 固定协议
+## Gemini 4 Hydrogen 固定协议
 
 - 端点：`POST https://openrouter.ai/api/v1/batches`。
 - 模型：`google/gemini-4-hydrogen:batch`；发布目录名是 `gemini-4-hydrogen`。
@@ -80,3 +81,18 @@ python -m benchmark.records.publish --dataset benchmark --manifest-sha256 <摘�
 
 单轮只提供该批次下的一次观察，不能把轮间标准差当作 $N=3$；也不替代同一批题上的
 配对分析或显著性检验。
+
+## GPT-6.1 Terra 固定协议
+
+`terra.py` 单独固定标准模型 `openai/gpt-6.1-terra:batch`、提供方 `openai`、端点
+`/v1/chat/completions`，以及 `reasoning.effort="medium"`、`max_tokens=16384`、
+`seed=0`。OpenRouter 的该 Batch 端点未声明 `max_completion_tokens`、`temperature`
+或 `top_p`，因此 Terra 请求不发送这些字段；`max_tokens` 同时覆盖内部思考与可见回答。
+模型支持 `max/xhigh/high/medium/low/none` 档，但没有 `reasoning.max_tokens`，所以本协议
+通过思考强度而非单独思考预算控制推理。
+
+图像仍采用与 Gemini 相同的冻结公开 URL 投影。含图像请求和纯文本请求都须通过
+OpenRouter 的图像支持与内容筛查；调用方先探测少量成对条件，探测成功后将同一批的
+已终态结果计入逻辑 round，剩余任务按完整来源记录的顺序子 Batch 提交。子 Batch 的
+提交受账户可用余额约束，不自动重提技术失败或替换申请。完整过程的 Batch ID、用量、
+阶段和请求摘要保存在本次评测的协议记录与原始结果中。

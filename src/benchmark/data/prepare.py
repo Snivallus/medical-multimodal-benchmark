@@ -148,11 +148,15 @@ def prepare_task(record, task, mode, image_root, *, preprocessing=None):
 
 def validate_inference(inference):
     require(isinstance(inference, dict) and
-            set(inference) == {"temperature", "top_p", "max_tokens", "seed"},
+            set(inference) <= {"temperature", "top_p", "max_tokens", "seed"} and
+            {"max_tokens", "seed"} <= set(inference),
             "Provide only explicit supported inference parameters")
-    require(type(inference["temperature"]) in (int, float) and inference["temperature"] >= 0,
-            "Invalid temperature")
-    require(type(inference["top_p"]) in (int, float) and 0 < inference["top_p"] <= 1, "Invalid top_p")
+    if "temperature" in inference:
+        require(type(inference["temperature"]) in (int, float) and inference["temperature"] >= 0,
+                "Invalid temperature")
+    if "top_p" in inference:
+        require(type(inference["top_p"]) in (int, float) and 0 < inference["top_p"] <= 1,
+                "Invalid top_p")
     positive_int(inference["max_tokens"])
     require(inference["seed"] is None or type(inference["seed"]) is int, "Invalid seed")
 

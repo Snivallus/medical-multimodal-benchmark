@@ -161,7 +161,7 @@ def submission(spec, tasks, dataset_root, identity):
     return payload, custom_ids
 
 
-def response_from_row(row, requested_task):
+def response_from_row(row, requested_task, *, accept_model=None):
     """Return a validated benchmark Response or raise ResultTechnicalError.
 
     Transport/service failures stay technical.  A valid assistant answer is
@@ -180,7 +180,8 @@ def response_from_row(row, requested_task):
             raise ResultTechnicalError("Provider returned a non-success HTTP status")
         body = response.get("body")
         require(isinstance(body, dict) and body.get("error") is None, "Provider response error")
-        require(expected_model(body.get("model")), "Unexpected response model")
+        require((expected_model if accept_model is None else accept_model)(body.get("model")),
+                "Unexpected response model")
         choices = body.get("choices")
         require(isinstance(choices, list) and len(choices) == 1, "Expected one choice")
         choice = choices[0]
