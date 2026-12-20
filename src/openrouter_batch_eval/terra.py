@@ -82,8 +82,8 @@ def request_body(messages, inference=INFERENCE):
 
 def request_item(spec, task, locations, image_commit=shared.IMAGE_COMMIT):
     """Bind one task to the logical run and build its public-URL batch row."""
-    cid = shared.custom_id(spec, 1, task)
     task_identity = task.identity()
+    cid = shared.custom_id(spec, 1, task_identity)
     require(task_identity["key"] == task.key and task_identity in spec["tasks"],
             "Task differs from the bound run")
     body = request_body(shared.outbound_messages(task, locations, image_commit), spec["inference"])
