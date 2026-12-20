@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from copy import deepcopy
+import json
 import os
 from pathlib import Path
 import re
@@ -11,7 +12,7 @@ import shutil
 import sys
 import tempfile
 
-from benchmark._core import IntegrityError, atomic_json, canonical, fingerprint, require, strict_json
+from benchmark._core import IntegrityError, canonical, fingerprint, require, strict_json
 from benchmark.reporting.report import analyze_saved
 
 
@@ -74,6 +75,11 @@ def _next_batch(model_root):
     return f"batch_{max(used, default=0) + 1}"
 
 
+def _write_json(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8")
+
+
 def publish_run(dataset_root, expected_manifest_sha256, run, *, channel, batch=None,
                 results_root=Path("evaluation_results")):
     """Publish one complete, clean, non-synthetic run without overwriting a batch."""
@@ -94,16 +100,17 @@ def publish_run(dataset_root, expected_manifest_sha256, run, *, channel, batch=N
     staging = Path(tempfile.mkdtemp(prefix=".publish-", dir=model_root))
     done = False
     try:
-        shutil.copyfile(run / "run_manifest.json", staging / "run_manifest.json")
-        atomic_json(staging / "report.json", report)
+        _write_json(staging / "run_manifest.json",
+                    strict_json((run / "run_manifest.json").read_bytes()))
+        _write_json(staging / "report.json", report)
         for repeat in range(1, spec["repeats"] + 1):
             name = f"round_{repeat}"
             saved = run / f"r{repeat}" / "results.json"
             document = strict_json(saved.read_bytes())
             round_root = staging / name
             round_root.mkdir()
-            shutil.copyfile(saved, round_root / "results.json")
-            atomic_json(round_root / "report.json", _round_report(report, repeat, document))
+            _write_json(round_root / "results.json", document)
+            _write_json(round_root / "report.json", _round_report(report, repeat, document))
         require(not target.exists(), "Published batch already exists; refusing to overwrite")
         os.rename(staging, target)
         done = True

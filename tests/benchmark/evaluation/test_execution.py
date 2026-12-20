@@ -26,6 +26,15 @@ class ResponseContractTest(unittest.TestCase):
             Response('{"selected":["a"],"reason":"x"}'), "first_set"),
             ("success", ["A"], "normalized"))
         self.assertEqual(parse_response_detailed(
+            Response('{"answer":["A"],"reason":"x"}'), "first_set"),
+            ("success", ["A"], "normalized"))
+        self.assertEqual(parse_response_detailed(
+            Response('{"selected":[1,3],"reason":"x"}'), "first_set"),
+            ("success", ["A", "C"], "normalized"))
+        self.assertEqual(parse_response_detailed(
+            Response('{"selected":[],"reason":"x"}'), "first_set"),
+            ("success", [], "normalized"))
+        self.assertEqual(parse_response_detailed(
             Response('{"selected":["A"]}'), "first_set"),
             ("success", ["A"], "normalized"))
         self.assertEqual(parse_response_detailed(
@@ -39,17 +48,25 @@ class ResponseContractTest(unittest.TestCase):
             ("success", ["B"], "extracted"))
         self.assertEqual(parse_response_detailed(Response("A,C"), "first_set"),
                          ("success", ["A", "C"], "bare"))
+        self.assertEqual(parse_response_detailed(Response("正确答案是A和C"), "first_set"),
+                         ("success", ["A", "C"], "bare"))
         self.assertEqual(parse_response_detailed(Response('["A","C"]'), "first_set"),
                          ("success", ["A", "C"], "bare"))
         self.assertEqual(parse_response_detailed(Response('{"verdict":"B","why":"合成理由"}'), "second_set"),
                          ("success", "反驳", "strict"))
         self.assertEqual(parse_response_detailed(Response('{"verdict":"b","why":"合成理由"}'), "second_set"),
                          ("success", "反驳", "normalized"))
+        self.assertEqual(parse_response_detailed(Response('{"answer":"B","why":"x"}'), "second_set"),
+                         ("success", "反驳", "normalized"))
+        self.assertEqual(parse_response_detailed(Response('{"verdict":"证据不足","why":"x"}'), "second_set"),
+                         ("success", "信息不足", "normalized"))
         self.assertEqual(parse_response_detailed(Response("B：反驳"), "second_set"),
                          ("success", "反驳", "bare"))
         self.assertEqual(parse_response_detailed(Response("A = 支持"), "second_set"),
                          ("success", "支持", "bare"))
-        for bad in ('{"selected":[],"reason":"x"}', '{"selected":["A","A"],"reason":"x"}',
+        self.assertEqual(parse_response_detailed(Response("该主张被反驳"), "second_set"),
+                         ("success", "反驳", "bare"))
+        for bad in ('{"selected":["A","A"],"reason":"x"}',
                     "not json",
                     '{"selected":["A"],"reason":"x"} {"selected":["B"],"reason":"y"}'):
             self.assertEqual(parse_response(Response(bad), "first_set"), ("parse_error", None))

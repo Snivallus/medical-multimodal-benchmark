@@ -35,7 +35,8 @@ CFFF API 与 Local VLM 使用同一套结果和报告格式. 单轮及批次报�
 新协议下的逐任务结果行包含 `raw_output` 与 `parse_mode`: `raw_output` 保留模型原始
 assistant message 和 finish_reason，`parse_mode` 记录严格 JSON、包装归一化、文本内唯一
 JSON 抽取、无歧义裸答案或 reasoning 回退. 完整的模型原始回答不会只存在于工作目录；
-`results.json` 随批次一起发布. 旧严格协议下已发布的批次可能不含这两个字段.
+`results.json` 随批次一起发布. 发布的 JSON 使用 UTF-8、两空格缩进和键排序，便于直接阅读和
+文本 diff；旧严格协议下已发布的批次可能不含这两个字段.
 
 ## 发布
 

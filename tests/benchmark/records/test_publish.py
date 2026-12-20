@@ -58,14 +58,17 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(result["batch"], "batch_1")
         batch = self.results_root / "cfff_api" / "demo-model" / "batch_1"
         self.assertEqual(strict_json((batch / "report.json").read_bytes()), self.report)
-        self.assertEqual((batch / "run_manifest.json").read_bytes(),
-                         (self.run / "run_manifest.json").read_bytes())
+        self.assertEqual(strict_json((batch / "run_manifest.json").read_bytes()),
+                         strict_json((self.run / "run_manifest.json").read_bytes()))
+        self.assertTrue((batch / "report.json").read_text(encoding="utf-8").startswith("{\n  "))
+        self.assertTrue((batch / "run_manifest.json").read_text(encoding="utf-8").startswith("{\n  "))
         self.assertEqual(set(self.report["rounds"]), {"1", "2", "3"})
         for repeat in range(1, 4):
             key = str(repeat)
             round_root = batch / f"round_{repeat}"
             document = strict_json((round_root / "results.json").read_bytes())
             self.assertEqual(document, self.documents[repeat])
+            self.assertTrue((round_root / "results.json").read_text(encoding="utf-8").startswith("{\n  "))
             report = strict_json((round_root / "report.json").read_bytes())
             self.assertEqual(report["schema"], self.report["schema"])
             self.assertEqual(report["run_identity_sha256"], self.report["run_identity_sha256"])

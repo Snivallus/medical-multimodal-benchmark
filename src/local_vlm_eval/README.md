@@ -29,7 +29,7 @@
 | `gemma-4-26b-a4b` | `google/gemma-4-26B-A4B-it` | `4d7ae4984b7db7de8f8457170b3f1a419ee76d52` | MoE，26B total，A4B |
 | `qwen3-vl-30b-a3b` | `Qwen/Qwen3-VL-30B-A3B-Instruct` | `9c4b90e1e4ba969fd3b5378b57d966d725f1b86c` | MoE，30.8B total，A3B |
 
-repo 与 revision 单独保存在 [model_sources.py](model_sources.py)，不混入 served-model-name. 默认模型根目录是 `models`，项目内 `models` 指向真实权重根 `/data/models/medbench`，实际路径为 `/data/models/medbench/<slug>/`. `qwen3-vl-8b` 复用已核验的 `qwen3-vl-8b-instruct` 权重快照（目录软链接）；旧 `qwen3-vl-8b-instruct` 不再是正式注册 slug. 旧 `InternVL3_5-8B` 权重保留在 `/data/models/medbench/internvl3.5-8b-legacy/`，不注册为正式模型；正式 `internvl3.5-8b` 使用 `-Instruct` revision.
+repo 与 revision 单独保存在 [model_sources.py](model_sources.py)，不混入 served-model-name. 默认模型根目录是 `models`，项目内 `models` 指向真实权重根 `/data/models/medbench`，实际路径为 `/data/models/medbench/<slug>/`. `qwen3-vl-8b` 通过目录软链接 `qwen3-vl-8b -> qwen3-vl-8b-instruct` 复用按固定 revision 从 HF mirror 重新拉取并核验的权重快照；正式注册 slug 仍是 `qwen3-vl-8b`. 旧 `InternVL3_5-8B` 权重已从本地移除，不注册为正式模型；正式 `internvl3.5-8b` 使用 `-Instruct` revision.
 
 `--endpoint-id` 记录固定 revision 的前 12 位：
 
@@ -66,9 +66,8 @@ python -m local_vlm_eval \
 
 ### 模型条件
 
-- `max_model_len` 默认 40960；只有 `glm-4.1v-9b-thinking` 默认 `max_pixels=2500000`，新模型不照搬.
-- 只有两个 GLM 模型默认启用 vLLM `glm45` reasoning parser，把 `<think>` 内容分离到 `reasoning_content`；题面与图像不变. 解析器对常见输出包装做确定性容错：Markdown 围栏、`<answer>`/`<think>` 包装、唯一 JSON 对象抽取和无歧义裸答案；有效的回答字段及其取值域仍严格校验. 每个逐任务结果同时保存模型原始输出 `raw_output` 与解析方式 `parse_mode`.
-- `glm-4.6v-flash` 额外使用 `--encoder-cache-size 8192`：基准中的 `case-1117-01.png`（4032×2374）会生成 6120 个图像嵌入 token，超过未设置该参数时的 6084 缓存上限；该调整只增加编码器缓存，不改变题面、图像预处理或模型输入.
+- `max_model_len` 默认 40960；`glm-4.1v-9b-thinking` 和 `glm-4.6v-flash` 默认 `max_pixels=2500000`，其他模型为 `None`. 基准中 `case-1117-01.png` 为 4032×2374（9.57MP）；GLM-4.6 在无上限时该图请求超过 12 分钟未返回，同一预处理上限下约 1.2 秒返回，因此对 GLM-4.6 也启用该上限并记录为正式输入条件.
+- 只有两个 GLM 模型默认启用 vLLM `glm45` reasoning parser，把 `<think>` 内容分离到 `reasoning_content`；题面与图像不变. 解析器对常见输出包装做确定性容错：Markdown 围栏、`<answer>`/`<think>` 包装、唯一 JSON 对象抽取、无歧义裸答案、常见中文判断短语、数字选项和别名回答键；有效的回答值域仍严格校验. `first_set` 的空 `selected` 作为有效答错计零，而不是解析失败. 每个逐任务结果同时保存模型原始输出 `raw_output` 与解析方式 `parse_mode`.
 - Gemma 4 的 `--limit-mm-per-prompt` 显式关闭 video 与 audio，只保留图像输入的能力.
 - `internvl3.5-8b` 的 GitHub 格式权重需要 `--trust-remote-code`；`internvl3.5-20b-a4b` 的 HF 格式不需要. `internvl3.5-20b-a4b` 使用 MoE 权重，不因 A4B 激活参数而排在小 Dense 之前.
 - 新模型使用 `bfloat16`，不做量化. GPU 5 不作为正式 GPU；每次启动前重新检查 `nvidia-smi`.

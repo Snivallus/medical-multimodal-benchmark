@@ -118,7 +118,7 @@ class RunStore:
         if row["status"] != "success":
             require(prediction is None, "Failed response cannot have a parsed prediction")
         elif self.tasks[key]["task"] == "first_set":
-            require(isinstance(prediction, list) and 1 <= len(prediction) <= 5 and
+            require(isinstance(prediction, list) and 0 <= len(prediction) <= 5 and
                     all(isinstance(value, str) and value in tuple("ABCDE") for value in prediction) and
                     len(set(prediction)) == len(prediction), "Invalid parsed selection")
         else:

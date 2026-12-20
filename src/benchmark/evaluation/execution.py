@@ -98,14 +98,22 @@ def _walk_dicts(value):
 
 _FENCE = re.compile(r"(`{3,}|~{3,})\s*(?:json)?\s*$", re.IGNORECASE)
 _SELECTION = re.compile(
-    r"""^\s*(?:(?:答案|选择|选项|selected)\s*[:：=]?\s*)?
-    ((?:[A-E](?:(?:\s*[,，、;；]\s*|\s+)[A-E])*)|(?:[A-E]{1,5}))
+    r"""^\s*(?:(?:(?:正确)?答案|选择|选项|selected|应选|故选)\s*(?:是|为)?\s*[:：=]?\s*)?
+    ((?:[A-E1-5](?:(?:\s*[,，、;；和及与]\s*|\s+)[A-E1-5])*)|(?:[A-E1-5]{1,5}))
     \s*[。.]?\s*$""", re.IGNORECASE | re.VERBOSE)
 _VERDICT = re.compile(
-    r"""^\s*(?:(?:答案|判断|结论|verdict)\s*[:：=]?\s*)?
-    (?:([ABC])(?:\s*[,，、;；:：=\-—]?\s*(支持|反驳|信息不足))?|(支持|反驳|信息不足))
+    r"""^\s*(?:(?:(?:正确)?答案|判断|结论|verdict|应判断|应判定)\s*(?:是|为)?\s*[:：=]?\s*)?
+    (?:([ABC1-3])(?:\s*[,，、;；:：=\-—]?\s*(支持|反驳|信息不足|证据不足))?|(支持|反驳|信息不足|证据不足))
     \s*[。.]?\s*$""", re.IGNORECASE | re.VERBOSE)
+_VERDICT_PHRASE = re.compile(
+    r"""^\s*(?:该|此)?(?:主张|说法|陈述)?\s*(?:被|为|是)?\s*
+    (支持|反驳|信息不足|证据不足)\s*[。.]?\s*$""", re.IGNORECASE | re.VERBOSE)
 _LABEL_BY_VERDICT = {"A": "支持", "B": "反驳", "C": "信息不足"}
+_LABEL_ALIAS = {"证据不足": "信息不足"}
+_SELECTION_TOKEN = {"1": "A", "2": "B", "3": "C", "4": "D", "5": "E"}
+_SELECTED_KEYS = ("selected", "selection", "answer", "answers", "choice", "choices",
+                  "options", "选项", "选择", "答案")
+_VERDICT_KEYS = ("verdict", "answer", "label", "conclusion", "判断", "结论", "答案")
 
 
 def _strip_wrappers(text):
@@ -127,10 +135,21 @@ def _selected_from_value(value, *, relaxed):
         match = _SELECTION.fullmatch(value)
         if not match:
             return None
-        value = re.findall(r"[A-E]", match.group(1).upper())
+        tokens = re.findall(r"[A-E1-5]", match.group(1).upper())
+        value = [_SELECTION_TOKEN.get(token, token) for token in tokens]
     if isinstance(value, list) and relaxed:
-        value = [item.strip().upper() if isinstance(item, str) else item for item in value]
-    if not (isinstance(value, list) and 1 <= len(value) <= 5 and
+        items = []
+        for item in value:
+            if isinstance(item, str):
+                token = item.strip().strip(".。").upper()
+                items.append(_SELECTION_TOKEN.get(token, token))
+            elif type(item) is int and 1 <= item <= 5:
+                items.append(_SELECTION_TOKEN[str(item)])
+            else:
+                items.append(item)
+        value = items
+    minimum = 0 if relaxed else 1
+    if not (isinstance(value, list) and minimum <= len(value) <= 5 and
             all(isinstance(item, str) and item in tuple("ABCDE") for item in value) and
             len(value) == len(set(value))):
         return None
@@ -138,18 +157,27 @@ def _selected_from_value(value, *, relaxed):
 
 
 def _verdict_from_value(value):
+    if type(value) is int and 1 <= value <= 3:
+        return _LABEL_BY_VERDICT["ABC"[value - 1]]
     if not isinstance(value, str):
         return None
     match = _VERDICT.fullmatch(value)
-    if not match:
-        return None
-    letter = match.group(1)
-    label = match.group(2) or match.group(3)
-    if letter and label and _LABEL_BY_VERDICT[letter.upper()] != label:
+    if match:
+        token = match.group(1)
+        label = match.group(2) or match.group(3)
+        letter = _SELECTION_TOKEN.get(token, token.upper()) if token else None
+    else:
+        match = _VERDICT_PHRASE.fullmatch(value)
+        if not match:
+            return None
+        letter = None
+        label = match.group(1)
+    label = _LABEL_ALIAS.get(label, label) if label else None
+    if letter and label and _LABEL_BY_VERDICT[letter] != label:
         return None
     if label:
         return label
-    return _LABEL_BY_VERDICT[letter.upper()]
+    return _LABEL_BY_VERDICT[letter]
 
 
 def _answer_from_value(value, task, *, exact):
@@ -160,12 +188,22 @@ def _answer_from_value(value, task, *, exact):
             if set(value) != {"selected", "reason"} or not isinstance(value.get("reason"), str) or not value["reason"].strip():
                 return None
             return _selected_from_value(value.get("selected"), relaxed=False)
-        return _selected_from_value(value.get("selected"), relaxed=True)
+        for key in _SELECTED_KEYS:
+            if key in value:
+                selected = _selected_from_value(value.get(key), relaxed=True)
+                if selected is not None:
+                    return selected
+        return None
     if exact:
         if set(value) != {"verdict", "why"} or not isinstance(value.get("why"), str) or not value["why"].strip():
             return None
         return _LABEL_BY_VERDICT.get(value.get("verdict"))
-    return _verdict_from_value(value.get("verdict"))
+    for key in _VERDICT_KEYS:
+        if key in value:
+            verdict = _verdict_from_value(value.get(key))
+            if verdict is not None:
+                return verdict
+    return None
 
 
 def _parse_json_payload(text, task, *, exact):
@@ -178,9 +216,10 @@ def _parse_json_payload(text, task, *, exact):
 
 def _extract_json_answer(text, task):
     candidates = []
+    answer_keys = _SELECTED_KEYS if task == "first_set" else _VERDICT_KEYS
     for value in _json_values(text):
         for item in _walk_dicts(value):
-            if (task == "first_set" and "selected" in item) or (task == "second_set" and "verdict" in item):
+            if any(key in item for key in answer_keys):
                 candidates.append(item)
     if len(candidates) != 1:
         return None
@@ -230,13 +269,13 @@ def _parse_text(text, task):
 def parse_response_detailed(response, task):
     """Parse an answer with deterministic recovery of common wrapper mistakes.
 
-    The answer-bearing value is always validated. Recovery is limited to
-    removing Markdown fences and reasoning/answer tags, finding one unique JSON
-    object in surrounding text, accepting an unambiguous bare selection or
-    verdict, and relaxing rationale/extra-field/lowercase variations. If the
-    final content is empty, the reasoning channel is tried as a last resort.
-    Full model output is retained separately in the persisted result, so the
-    strict/normalized recovery mode remains auditable.
+    The answer-bearing value is always validated. Recovery removes Markdown
+    fences and reasoning/answer tags, finds one unique JSON object in
+    surrounding text, accepts an unambiguous bare selection/verdict or common
+    Chinese answer phrase, and relaxes rationale/extra-field/lowercase/numeric
+    and common alternate-key variations. If the final content is empty, the
+    reasoning channel is tried as a last resort. Full model output is retained
+    separately in the persisted result, so recovery remains auditable.
     """
     rt.require(task in rt.TASK_KINDS, "Unknown task")
     rt.require(isinstance(response, Response) and type(response.refused) is bool and

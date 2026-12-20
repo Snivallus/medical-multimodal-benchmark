@@ -81,6 +81,7 @@ class MetricsOracleTest(unittest.TestCase):
         self.assertEqual(metrics.selection_score(["A", "B"], ["A"]), {"exact": 0, "partial": 0.5})
         self.assertAlmostEqual(metrics.selection_score(["A", "B"], ["A", "C"])["partial"], 1 / 6)
         self.assertEqual(metrics.selection_score(["A"], list("ABCDE")), {"exact": 0, "partial": 0})
+        self.assertEqual(metrics.selection_score(["A"], []), {"exact": 0, "partial": 0})
         with self.assertRaises(ValueError):
             metrics.selection_score(["A"], ["A", "A"])
         result = metrics.class_metrics([("支持", "支持"), ("支持", "信息不足"),

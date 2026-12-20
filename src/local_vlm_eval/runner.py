@@ -42,9 +42,8 @@ MODELS = {
     },
     "glm-4.6v-flash": {
         "directory": "glm-4.6v-flash", "port": 8004, "trust_remote_code": False,
-        "max_model_len": 40960, "max_tokens": 16384, "max_pixels": None,
+        "max_model_len": 40960, "max_tokens": 16384, "max_pixels": 2500000,
         "reasoning_parser": "glm45", "mm_limits": {"image": 4, "video": 0},
-        "encoder_cache_size": 8192,
     },
     "internvl3.5-20b-a4b": {
         "directory": "internvl3.5-20b-a4b", "port": 8005, "trust_remote_code": False,
@@ -142,8 +141,6 @@ def server_command(name, model_path, args):
         command.append("--trust-remote-code")
     if spec["reasoning_parser"]:
         command += ["--reasoning-parser", spec["reasoning_parser"]]
-    if spec.get("encoder_cache_size"):
-        command += ["--encoder-cache-size", str(spec["encoder_cache_size"])]
     if args.max_num_seqs is not None:
         command += ["--max-num-seqs", str(args.max_num_seqs)]
     if args.tensor_parallel_size > 1:

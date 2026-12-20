@@ -33,12 +33,12 @@ def average(values):
 
 def selection_score(gold, prediction):
     """Validated sets: exact match and Q8.1 partial credit, including all-five=0."""
-    def letters(value, maximum):
-        rt.require(isinstance(value, list) and 1 <= len(value) <= maximum and
+    def letters(value, maximum, *, minimum=1):
+        rt.require(isinstance(value, list) and minimum <= len(value) <= maximum and
                    all(isinstance(x, str) and x in tuple("ABCDE") for x in value) and
                    len(value) == len(set(value)), "Invalid selection set")
         return set(value)
-    g, p = letters(gold, 3), letters(prediction, 5)
+    g, p = letters(gold, 3), letters(prediction, 5, minimum=0)
     return {"exact": int(g == p),
             "partial": max(0.0, len(g & p) / len(g) - len(p - g) / (5 - len(g)))}
 

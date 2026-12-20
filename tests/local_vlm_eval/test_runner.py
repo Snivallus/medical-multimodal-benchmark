@@ -30,11 +30,10 @@ class ConfigurationTest(unittest.TestCase):
         self.assertEqual(self.args().gpus, "0")
         self.assertEqual(self.args().tensor_parallel_size, 1)
         self.assertEqual(MODELS["glm-4.1v-9b-thinking"]["max_pixels"], 2500000)
-        self.assertIsNone(MODELS["glm-4.6v-flash"]["max_pixels"])
+        self.assertEqual(MODELS["glm-4.6v-flash"]["max_pixels"], 2500000)
         self.assertIsNone(MODELS["qwen3-vl-8b"]["max_pixels"])
         self.assertEqual(MODELS["glm-4.1v-9b-thinking"]["reasoning_parser"], "glm45")
         self.assertEqual(MODELS["glm-4.6v-flash"]["reasoning_parser"], "glm45")
-        self.assertEqual(MODELS["glm-4.6v-flash"]["encoder_cache_size"], 8192)
         self.assertIsNone(MODELS["qwen3-vl-8b"]["reasoning_parser"])
         self.assertEqual(MODELS["gemma-4-e4b"]["mm_limits"],
                          {"image": 4, "video": 0, "audio": 0})
@@ -72,7 +71,6 @@ class ConfigurationTest(unittest.TestCase):
         self.assertEqual(glm[glm.index("--reasoning-parser") + 1], "glm45")
         glm_flash = runner.server_command("glm-4.6v-flash", "/models/glm46", args)
         self.assertEqual(glm_flash[glm_flash.index("--reasoning-parser") + 1], "glm45")
-        self.assertEqual(glm_flash[glm_flash.index("--encoder-cache-size") + 1], "8192")
 
     def test_client_uses_local_endpoint_same_schema_and_model_specific_pixels(self):
         args = self.args("--gpus", "0,1", "--tensor-parallel-size", "2", "--workers", "16")
@@ -87,7 +85,7 @@ class ConfigurationTest(unittest.TestCase):
             self.assertIn("--allow-insecure-http", command)
             self.assertEqual(command[command.index("--api-key-env") + 1], "LOCAL_VLM_API_KEY")
             self.assertEqual(command[command.index("--model-version") + 1], name)
-            if name == "glm-4.1v-9b-thinking":
+            if name in ("glm-4.1v-9b-thinking", "glm-4.6v-flash"):
                 self.assertEqual(command[command.index("--max-pixels") + 1], "2500000")
             else:
                 self.assertNotIn("--max-pixels", command)
