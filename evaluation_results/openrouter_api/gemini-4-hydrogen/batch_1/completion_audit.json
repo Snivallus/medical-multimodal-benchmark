@@ -1,0 +1,25 @@
+{
+  "explanation": "The official report leaves the two excluded smoke requests unattempted (expected 256, scored 255 in Overall clinical_only and clinical_image). Every one of the 641 planned requests has a terminal parsed response. No result is fabricated for the two exclusions.",
+  "finish_reasons": {
+    "stop": 641
+  },
+  "official_report_complete": false,
+  "original_benchmark_expected_slots": 643,
+  "parse_failures": 0,
+  "parse_modes": {
+    "normalized": 455,
+    "strict": 186
+  },
+  "planned_requests": 641,
+  "planned_scope_complete": true,
+  "protocol_sha256": "21a4a434803b2ebca56e8f769346c50d8deb9ab6756420055eb14a3db76e09e2",
+  "raw_result_rows": 641,
+  "refusals": 0,
+  "schema": "openrouter-first-set-4096-completion-audit-1",
+  "success": 641,
+  "technical_errors": 0,
+  "truncated_unparseable": 0,
+  "unattempted_by_design": 2,
+  "unique_custom_ids": 641,
+  "unique_task_keys": 641
+}

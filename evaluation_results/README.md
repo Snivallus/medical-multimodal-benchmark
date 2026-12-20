@@ -54,3 +54,7 @@ python -m benchmark.records.publish \
 `--channel` 取 `cfff_api`、`local_vlm` 或 `openrouter_api`. 省略 `--batch` 时追加该模型的下一个 `batch_n`; 也可显式指定尚未使用的批次名. 发布要求运行已完整结束（前两渠道三轮，OpenRouter 一轮）、非合成评测，且运行身份记录的 `git.dirty=false`. 已有批次不会被覆盖，未完成运行只留在本地工作目录.
 
 `openrouter_api` 批次另有 `openrouter_job.json`，其 `adapter_identity` 明示模型 ID、提供方、推理强度和图像提交；`round_1/openrouter_results.json` 保留全部原始 Batch 行。发布前逐项核对 `custom_id` 与运行身份的绑定以及原始结果的身份摘要。OpenRouter 的一轮结果是单次观察，报告里的 `std_sample=null` 不代表三次重复评价.
+
+### `gemini-4-hydrogen/batch_1` 的课程项目特例
+
+该目录经人工整理，形式和报告 schema 与正式批次一致，但不满足上面的自动发布门槛，不能称为通过 `benchmark.records.publish` 校验的记录。实际协议是：输出上限由 8192 下调为 **4096**；只运行**第一套题**并排除试跑已成功回答的 `item-0001` 两条请求（`clinical_only`、`clinical_image`），计划且完成 641 条；受余额限制，将同一逻辑 round 按完整病例切成 3 个顺序提交的子 Batch。因排除项按设计未作答，原 643 槽位口径的 `report.json` 为 `complete:false`；全部 641 个计划任务均返回并成功解析，另见该目录的 `completion_audit.json`。详细协议、Batch ID、实际费用、原始结果与使用限制见 [该批次的 README](openrouter_api/gemini-4-hydrogen/batch_1/README.md).
