@@ -1,6 +1,6 @@
 # `local_vlm_eval`: 本地 vLLM 多模型评测
 
-独立的可选入口，为本机 GPU 上的八个正式 VLM 逐个启动 vLLM 服务，再调用当前 `benchmark.evaluation.runner` 完成评测. 它只负责服务、参数和运行目录，评测题面、评分与报告均来自 `benchmark`，不恢复旧 v5 的 JSONL 格式. 同一模型的请求可在有界并发下进入 vLLM 的连续批处理路径；不同模型仍按顺序各启一个服务.
+独立的可选入口，为本机 GPU 上的八个正式 VLM 启动 vLLM 服务，再调用当前 `benchmark.evaluation.runner` 完成评测. 它只负责服务、参数和运行目录，评测题面、评分与报告均来自 `benchmark`，不恢复旧 v5 的 JSONL 格式. 同一模型的请求可在有界并发下进入 vLLM 的连续批处理路径. 单个 `local_vlm_eval` 进程一次只托管一个模型；多个使用互不重叠 GPU 组的独立进程可以并行跑不同模型.
 
 ## 环境
 
@@ -54,7 +54,7 @@ python -m local_vlm_eval \
   --output .tmp/local_vlm_eval
 ```
 
-`--gpus` 的数量必须等于 `--tensor-parallel-size`；同一组 GPU 顺序复用给每个模型，一次只运行一个模型服务. `--models` 可用逗号分隔多个模型，也可只指定一个模型. 服务就绪后通过 `/v1/models` 核对模型名；无论完成或失败都会停止本轮服务. 默认读取完整当前基准两套题，三轮、`temperature=0`、`top_p=1`、`seed=0`、`max_tokens=16384`，每请求超时默认 600 s、最多尝试 3 次.
+`--gpus` 的数量必须等于 `--tensor-parallel-size`；单个进程内同一组 GPU 顺序复用给每个模型，一次只运行一个模型服务. 多个独立进程可以并行运行，但必须使用互不重叠的 GPU 组、不同的 `--models` 槽位和同一份数据摘要；每个模型的端口由注册表固定且唯一. 每个模型仍有独立的运行身份、锁和输出目录. 并行启动前检查 `nvidia-smi`、GPU 显存和容器内存，且小型 Dense 全部完成后才启动 MoE. `--models` 可用逗号分隔多个模型，也可只指定一个模型. 服务就绪后通过 `/v1/models` 核对模型名；无论完成或失败都会停止本轮服务. 默认读取完整当前基准两套题，三轮、`temperature=0`、`top_p=1`、`seed=0`、`max_tokens=16384`，每请求超时默认 600 s、最多尝试 3 次.
 
 ### 并发
 
