@@ -1,1 +1,1540 @@
-{"complete":true,"formal_model_evaluation":true,"limitations":["Incomplete metrics are provisional; technical and unattempted slots excluded","Terminal refusal/parse/truncation failures remain zero-scored in denominators","Round means are unweighted; inspect per-round coverage before comparing","clinical_findings comparisons apply only to Diagnosis","Claim text-only control is not a measure of visual gain"],"model":{"endpoint_id":"cfff-console","name":"deepseek-v4-flash","version":null},"results_sha256":"7a146d30bae99ad4388122721f862f274e9e0a4bf22903b5c125e4c3db31a53e","rounds":{"2":{"complete":true,"coverage":1.0,"expected":1377,"first_set":{"Diagnosis":{"modes":{"clinical_findings":{"applicable":true,"complete":true,"coverage":1.0,"exact_accuracy":0.9770992366412213,"expected":131,"format_failure_rate":0.0,"format_failures":0,"parsed":131,"partial_credit":0.9942748091603053,"recovered_technical_attempts":0,"refusals":0,"scored":131,"technical_failure_rate":0.0,"technical_failures":0,"unattempted":0},"clinical_image":{"applicable":true,"complete":true,"coverage":1.0,"exact_accuracy":0.4580152671755725,"expected":131,"format_failure_rate":0.0,"format_failures":0,"parsed":131,"partial_credit":0.678117048346056,"recovered_technical_attempts":0,"refusals":0,"scored":131,"technical_failure_rate":0.0,"technical_failures":0,"unattempted":0},"clinical_only":{"applicable":true,"complete":true,"coverage":1.0,"exact_accuracy":0.46564885496183206,"expected":131,"format_failure_rate":0.007633587786259542,"format_failures":1,"parsed":130,"partial_credit":0.676208651399491,"recovered_technical_attempts":0,"refusals":0,"scored":131,"technical_failure_rate":0.0,"technical_failures":0,"unattempted":0}},"paired":{"findings_gain_pp":{"applicable":true,"expected_pairs":131,"scored_pairs":131,"value":51.14503816793893},"findings_minus_image_pp":{"applicable":true,"expected_pairs":131,"scored_pairs":131,"value":51.908396946564885},"image_gain_pp":{"applicable":true,"expected_pairs":131,"scored_pairs":131,"value":-0.7633587786259542}}},"Finding":{"modes":{"clinical_findings":{"applicable":false,"complete":true,"coverage":null,"exact_accuracy":null,"expected":0,"format_failure_rate":null,"format_failures":0,"parsed":0,"partial_credit":null,"recovered_technical_attempts":0,"refusals":0,"scored":0,"technical_failure_rate":null,"technical_failures":0,"unattempted":0},"clinical_image":{"applicable":true,"complete":true,"coverage":1.0,"exact_accuracy":0.368,"expected":125,"format_failure_rate":0.008,"format_failures":1,"parsed":124,"partial_credit":0.64,"recovered_technical_attempts":1,"refusals":0,"scored":125,"technical_failure_rate":0.0,"technical_failures":0,"unattempted":0},"clinical_only":{"applicable":true,"complete":true,"coverage":1.0,"exact_accuracy":0.352,"expected":125,"format_failure_rate":0.008,"format_failures":1,"parsed":124,"partial_credit":0.6406666666666667,"recovered_technical_attempts":0,"refusals":0,"scored":125,"technical_failure_rate":0.0,"technical_failures":0,"unattempted":0}},"paired":{"findings_gain_pp":{"applicable":false,"expected_pairs":0,"scored_pairs":0,"value":null},"findings_minus_image_pp":{"applicable":false,"expected_pairs":0,"scored_pairs":0,"value":null},"image_gain_pp":{"applicable":true,"expected_pairs":125,"scored_pairs":125,"value":1.6}}},"Overall":{"modes":{"clinical_findings":{"applicable":false,"complete":true,"coverage":null,"exact_accuracy":null,"expected":0,"format_failure_rate":null,"format_failures":0,"parsed":0,"partial_credit":null,"recovered_technical_attempts":0,"refusals":0,"scored":0,"technical_failure_rate":null,"technical_failures":0,"unattempted":0},"clinical_image":{"applicable":true,"complete":true,"coverage":1.0,"exact_accuracy":0.4140625,"expected":256,"format_failure_rate":0.00390625,"format_failures":1,"parsed":255,"partial_credit":0.6595052083333334,"recovered_technical_attempts":1,"refusals":0,"scored":256,"technical_failure_rate":0.0,"technical_failures":0,"unattempted":0},"clinical_only":{"applicable":true,"complete":true,"coverage":1.0,"exact_accuracy":0.41015625,"expected":256,"format_failure_rate":0.0078125,"format_failures":2,"parsed":254,"partial_credit":0.6588541666666666,"recovered_technical_attempts":0,"refusals":0,"scored":256,"technical_failure_rate":0.0,"technical_failures":0,"unattempted":0}},"paired":{"findings_gain_pp":{"applicable":false,"expected_pairs":0,"scored_pairs":0,"value":null},"findings_minus_image_pp":{"applicable":false,"expected_pairs":0,"scored_pairs":0,"value":null},"image_gain_pp":{"applicable":true,"expected_pairs":256,"scored_pairs":256,"value":0.390625}}}},"format_failure_rate":0.002178649237472767,"format_failures":3,"parsed":1374,"recovered_technical_attempts":1,"refusals":0,"scored":1377,"second_set":{"clinical_image":{"accuracy":0.23978201634877383,"complete":true,"confusion_matrix":{"信息不足":{"invalid":0,"信息不足":3,"反驳":1,"支持":0},"反驳":{"invalid":0,"信息不足":95,"反驳":1,"支持":56},"支持":{"invalid":0,"信息不足":125,"反驳":2,"支持":84}},"coverage":1.0,"covered_classes":["支持","反驳","信息不足"],"expected":367,"format_failure_rate":0.0,"format_failures":0,"groups":{"standalone_records":49,"strata":{"all":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":136,"scored_groups":136},"labels_2":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":135,"scored_groups":135},"labels_2_size_2":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":90,"scored_groups":90},"labels_2_size_3":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":45,"scored_groups":45},"labels_3":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":1,"scored_groups":1},"labels_3_size_3":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":1,"scored_groups":1},"size_2":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":90,"scored_groups":90},"size_3":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":46,"scored_groups":46}}},"macro_f1":0.17262823650488848,"parsed":367,"per_class":{"信息不足":{"f1":0.02643171806167401,"precision":0.013452914798206279,"predicted":223,"recall":0.75,"support":4},"反驳":{"f1":0.01282051282051282,"precision":0.25,"predicted":4,"recall":0.006578947368421052,"support":152},"支持":{"f1":0.47863247863247865,"precision":0.6,"predicted":140,"recall":0.3981042654028436,"support":211}},"purpose":"core","recovered_technical_attempts":0,"refusals":0,"scored":367,"technical_failure_rate":0.0,"technical_failures":0,"unattempted":0},"clinical_only":{"accuracy":0.22888283378746593,"complete":true,"confusion_matrix":{"信息不足":{"invalid":0,"信息不足":2,"反驳":1,"支持":1},"反驳":{"invalid":0,"信息不足":91,"反驳":1,"支持":60},"支持":{"invalid":0,"信息不足":128,"反驳":2,"支持":81}},"coverage":1.0,"covered_classes":["支持","反驳","信息不足"],"expected":367,"format_failure_rate":0.0,"format_failures":0,"groups":{"standalone_records":49,"strata":{"all":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":136,"scored_groups":136},"labels_2":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":135,"scored_groups":135},"labels_2_size_2":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":90,"scored_groups":90},"labels_2_size_3":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":45,"scored_groups":45},"labels_3":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":1,"scored_groups":1},"labels_3_size_3":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":1,"scored_groups":1},"size_2":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":90,"scored_groups":90},"size_3":{"accuracy":0.0,"correct_groups":0,"excluded_incomplete_groups":0,"expected_groups":46,"scored_groups":46}}},"macro_f1":0.16317393444872197,"parsed":367,"per_class":{"信息不足":{"f1":0.017777777777777778,"precision":0.00904977375565611,"predicted":221,"recall":0.5,"support":4},"反驳":{"f1":0.01282051282051282,"precision":0.25,"predicted":4,"recall":0.006578947368421052,"support":152},"支持":{"f1":0.45892351274787535,"precision":0.5704225352112676,"predicted":142,"recall":0.38388625592417064,"support":211}},"purpose":"bias_and_leakage_control","recovered_technical_attempts":0,"refusals":0,"scored":367,"technical_failure_rate":0.0,"technical_failures":0,"unattempted":0}},"technical_failure_rate":0.0,"technical_failures":0,"unattempted":0}},"run_identity_sha256":"ad1b0ed8dde13d1fb630979171824b8a9475bc55e6f12daea31b333fdc1dd4ed","schema":"benchmark-saved-report","scoring_catalog_sha256":"7cffa5798f2478aa3e787cb7d67d0ad668225fb125ca86535ab7c92ae2b1b636","scoring_implementation":{"@code/execution.py":"2c0d92f3e1530ef8f93f4cbd4d2d939a019c670c757a31315eb0839fccbe3497","@code/metrics.py":"4fb86518d399862f9c01a5731a38236b71ed8b588380ffb9c7e32782a9d8ad6e","@code/prepare.py":"8c13b8538851eaaecffd4a7b54855d5d8f166c4830f863f84a69155a89acdad9","@code/state.py":"1ddaf55bdb36f17013f98cd5ba76460a1305a615e28b34ecee13ef161531641b","@loaded/execution.py":"ad36927231d43b64735cbba92e127e76a0bafec1b0ec0aa43d4445407841d13d","@loaded/metrics.py":"336d9521904392527a39399bb0aec542e2bf5da8bfb2a20a3442c858bfef8af3","@loaded/prepare.py":"68d2e5099f5197feabdc1beed6b9f7ae54fd2c4902bc4381daec4621ee8596e5","@loaded/state.py":"a6f6e92e14d1a971f23c8589ff01bb09af82f569b67059bb525a178ece5f1394"},"summary":{"first_set/Diagnosis/clinical_findings/coverage":{"available_rounds":1,"expected_rounds":1,"mean":1.0,"range":0,"round_values":{"2":1.0},"std_sample":null},"first_set/Diagnosis/clinical_findings/exact_accuracy":{"available_rounds":1,"expected_rounds":1,"mean":0.9770992366412213,"range":0,"round_values":{"2":0.9770992366412213},"std_sample":null},"first_set/Diagnosis/clinical_findings/format_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"first_set/Diagnosis/clinical_findings/partial_credit":{"available_rounds":1,"expected_rounds":1,"mean":0.9942748091603053,"range":0,"round_values":{"2":0.9942748091603053},"std_sample":null},"first_set/Diagnosis/clinical_findings/technical_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"first_set/Diagnosis/clinical_image/coverage":{"available_rounds":1,"expected_rounds":1,"mean":1.0,"range":0,"round_values":{"2":1.0},"std_sample":null},"first_set/Diagnosis/clinical_image/exact_accuracy":{"available_rounds":1,"expected_rounds":1,"mean":0.4580152671755725,"range":0,"round_values":{"2":0.4580152671755725},"std_sample":null},"first_set/Diagnosis/clinical_image/format_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"first_set/Diagnosis/clinical_image/partial_credit":{"available_rounds":1,"expected_rounds":1,"mean":0.678117048346056,"range":0,"round_values":{"2":0.678117048346056},"std_sample":null},"first_set/Diagnosis/clinical_image/technical_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"first_set/Diagnosis/clinical_only/coverage":{"available_rounds":1,"expected_rounds":1,"mean":1.0,"range":0,"round_values":{"2":1.0},"std_sample":null},"first_set/Diagnosis/clinical_only/exact_accuracy":{"available_rounds":1,"expected_rounds":1,"mean":0.46564885496183206,"range":0,"round_values":{"2":0.46564885496183206},"std_sample":null},"first_set/Diagnosis/clinical_only/format_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.007633587786259542,"range":0,"round_values":{"2":0.007633587786259542},"std_sample":null},"first_set/Diagnosis/clinical_only/partial_credit":{"available_rounds":1,"expected_rounds":1,"mean":0.676208651399491,"range":0,"round_values":{"2":0.676208651399491},"std_sample":null},"first_set/Diagnosis/clinical_only/technical_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"first_set/Diagnosis/findings_gain_pp":{"available_rounds":1,"expected_rounds":1,"mean":51.14503816793893,"range":0,"round_values":{"2":51.14503816793893},"std_sample":null},"first_set/Diagnosis/findings_minus_image_pp":{"available_rounds":1,"expected_rounds":1,"mean":51.908396946564885,"range":0,"round_values":{"2":51.908396946564885},"std_sample":null},"first_set/Diagnosis/image_gain_pp":{"available_rounds":1,"expected_rounds":1,"mean":-0.7633587786259542,"range":0,"round_values":{"2":-0.7633587786259542},"std_sample":null},"first_set/Finding/clinical_findings/coverage":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Finding/clinical_findings/exact_accuracy":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Finding/clinical_findings/format_failure_rate":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Finding/clinical_findings/partial_credit":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Finding/clinical_findings/technical_failure_rate":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Finding/clinical_image/coverage":{"available_rounds":1,"expected_rounds":1,"mean":1.0,"range":0,"round_values":{"2":1.0},"std_sample":null},"first_set/Finding/clinical_image/exact_accuracy":{"available_rounds":1,"expected_rounds":1,"mean":0.368,"range":0,"round_values":{"2":0.368},"std_sample":null},"first_set/Finding/clinical_image/format_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.008,"range":0,"round_values":{"2":0.008},"std_sample":null},"first_set/Finding/clinical_image/partial_credit":{"available_rounds":1,"expected_rounds":1,"mean":0.64,"range":0,"round_values":{"2":0.64},"std_sample":null},"first_set/Finding/clinical_image/technical_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"first_set/Finding/clinical_only/coverage":{"available_rounds":1,"expected_rounds":1,"mean":1.0,"range":0,"round_values":{"2":1.0},"std_sample":null},"first_set/Finding/clinical_only/exact_accuracy":{"available_rounds":1,"expected_rounds":1,"mean":0.352,"range":0,"round_values":{"2":0.352},"std_sample":null},"first_set/Finding/clinical_only/format_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.008,"range":0,"round_values":{"2":0.008},"std_sample":null},"first_set/Finding/clinical_only/partial_credit":{"available_rounds":1,"expected_rounds":1,"mean":0.6406666666666667,"range":0,"round_values":{"2":0.6406666666666667},"std_sample":null},"first_set/Finding/clinical_only/technical_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"first_set/Finding/findings_gain_pp":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Finding/findings_minus_image_pp":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Finding/image_gain_pp":{"available_rounds":1,"expected_rounds":1,"mean":1.6,"range":0,"round_values":{"2":1.6},"std_sample":null},"first_set/Overall/clinical_findings/coverage":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Overall/clinical_findings/exact_accuracy":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Overall/clinical_findings/format_failure_rate":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Overall/clinical_findings/partial_credit":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Overall/clinical_findings/technical_failure_rate":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Overall/clinical_image/coverage":{"available_rounds":1,"expected_rounds":1,"mean":1.0,"range":0,"round_values":{"2":1.0},"std_sample":null},"first_set/Overall/clinical_image/exact_accuracy":{"available_rounds":1,"expected_rounds":1,"mean":0.4140625,"range":0,"round_values":{"2":0.4140625},"std_sample":null},"first_set/Overall/clinical_image/format_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.00390625,"range":0,"round_values":{"2":0.00390625},"std_sample":null},"first_set/Overall/clinical_image/partial_credit":{"available_rounds":1,"expected_rounds":1,"mean":0.6595052083333334,"range":0,"round_values":{"2":0.6595052083333334},"std_sample":null},"first_set/Overall/clinical_image/technical_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"first_set/Overall/clinical_only/coverage":{"available_rounds":1,"expected_rounds":1,"mean":1.0,"range":0,"round_values":{"2":1.0},"std_sample":null},"first_set/Overall/clinical_only/exact_accuracy":{"available_rounds":1,"expected_rounds":1,"mean":0.41015625,"range":0,"round_values":{"2":0.41015625},"std_sample":null},"first_set/Overall/clinical_only/format_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0078125,"range":0,"round_values":{"2":0.0078125},"std_sample":null},"first_set/Overall/clinical_only/partial_credit":{"available_rounds":1,"expected_rounds":1,"mean":0.6588541666666666,"range":0,"round_values":{"2":0.6588541666666666},"std_sample":null},"first_set/Overall/clinical_only/technical_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"first_set/Overall/findings_gain_pp":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Overall/findings_minus_image_pp":{"available_rounds":0,"expected_rounds":1,"mean":null,"range":null,"round_values":{"2":null},"std_sample":null},"first_set/Overall/image_gain_pp":{"available_rounds":1,"expected_rounds":1,"mean":0.390625,"range":0,"round_values":{"2":0.390625},"std_sample":null},"run/coverage":{"available_rounds":1,"expected_rounds":1,"mean":1.0,"range":0,"round_values":{"2":1.0},"std_sample":null},"run/format_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.002178649237472767,"range":0,"round_values":{"2":0.002178649237472767},"std_sample":null},"run/technical_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_image/accuracy":{"available_rounds":1,"expected_rounds":1,"mean":0.23978201634877383,"range":0,"round_values":{"2":0.23978201634877383},"std_sample":null},"second_set/clinical_image/coverage":{"available_rounds":1,"expected_rounds":1,"mean":1.0,"range":0,"round_values":{"2":1.0},"std_sample":null},"second_set/clinical_image/format_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_image/groups/all":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_image/groups/labels_2":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_image/groups/labels_2_size_2":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_image/groups/labels_2_size_3":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_image/groups/labels_3":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_image/groups/labels_3_size_3":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_image/groups/size_2":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_image/groups/size_3":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_image/macro_f1":{"available_rounds":1,"expected_rounds":1,"mean":0.17262823650488848,"range":0,"round_values":{"2":0.17262823650488848},"std_sample":null},"second_set/clinical_image/technical_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_image/信息不足/f1":{"available_rounds":1,"expected_rounds":1,"mean":0.02643171806167401,"range":0,"round_values":{"2":0.02643171806167401},"std_sample":null},"second_set/clinical_image/信息不足/precision":{"available_rounds":1,"expected_rounds":1,"mean":0.013452914798206279,"range":0,"round_values":{"2":0.013452914798206279},"std_sample":null},"second_set/clinical_image/信息不足/recall":{"available_rounds":1,"expected_rounds":1,"mean":0.75,"range":0,"round_values":{"2":0.75},"std_sample":null},"second_set/clinical_image/反驳/f1":{"available_rounds":1,"expected_rounds":1,"mean":0.01282051282051282,"range":0,"round_values":{"2":0.01282051282051282},"std_sample":null},"second_set/clinical_image/反驳/precision":{"available_rounds":1,"expected_rounds":1,"mean":0.25,"range":0,"round_values":{"2":0.25},"std_sample":null},"second_set/clinical_image/反驳/recall":{"available_rounds":1,"expected_rounds":1,"mean":0.006578947368421052,"range":0,"round_values":{"2":0.006578947368421052},"std_sample":null},"second_set/clinical_image/支持/f1":{"available_rounds":1,"expected_rounds":1,"mean":0.47863247863247865,"range":0,"round_values":{"2":0.47863247863247865},"std_sample":null},"second_set/clinical_image/支持/precision":{"available_rounds":1,"expected_rounds":1,"mean":0.6,"range":0,"round_values":{"2":0.6},"std_sample":null},"second_set/clinical_image/支持/recall":{"available_rounds":1,"expected_rounds":1,"mean":0.3981042654028436,"range":0,"round_values":{"2":0.3981042654028436},"std_sample":null},"second_set/clinical_only/accuracy":{"available_rounds":1,"expected_rounds":1,"mean":0.22888283378746593,"range":0,"round_values":{"2":0.22888283378746593},"std_sample":null},"second_set/clinical_only/coverage":{"available_rounds":1,"expected_rounds":1,"mean":1.0,"range":0,"round_values":{"2":1.0},"std_sample":null},"second_set/clinical_only/format_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_only/groups/all":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_only/groups/labels_2":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_only/groups/labels_2_size_2":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_only/groups/labels_2_size_3":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_only/groups/labels_3":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_only/groups/labels_3_size_3":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_only/groups/size_2":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_only/groups/size_3":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_only/macro_f1":{"available_rounds":1,"expected_rounds":1,"mean":0.16317393444872197,"range":0,"round_values":{"2":0.16317393444872197},"std_sample":null},"second_set/clinical_only/technical_failure_rate":{"available_rounds":1,"expected_rounds":1,"mean":0.0,"range":0,"round_values":{"2":0.0},"std_sample":null},"second_set/clinical_only/信息不足/f1":{"available_rounds":1,"expected_rounds":1,"mean":0.017777777777777778,"range":0,"round_values":{"2":0.017777777777777778},"std_sample":null},"second_set/clinical_only/信息不足/precision":{"available_rounds":1,"expected_rounds":1,"mean":0.00904977375565611,"range":0,"round_values":{"2":0.00904977375565611},"std_sample":null},"second_set/clinical_only/信息不足/recall":{"available_rounds":1,"expected_rounds":1,"mean":0.5,"range":0,"round_values":{"2":0.5},"std_sample":null},"second_set/clinical_only/反驳/f1":{"available_rounds":1,"expected_rounds":1,"mean":0.01282051282051282,"range":0,"round_values":{"2":0.01282051282051282},"std_sample":null},"second_set/clinical_only/反驳/precision":{"available_rounds":1,"expected_rounds":1,"mean":0.25,"range":0,"round_values":{"2":0.25},"std_sample":null},"second_set/clinical_only/反驳/recall":{"available_rounds":1,"expected_rounds":1,"mean":0.006578947368421052,"range":0,"round_values":{"2":0.006578947368421052},"std_sample":null},"second_set/clinical_only/支持/f1":{"available_rounds":1,"expected_rounds":1,"mean":0.45892351274787535,"range":0,"round_values":{"2":0.45892351274787535},"std_sample":null},"second_set/clinical_only/支持/precision":{"available_rounds":1,"expected_rounds":1,"mean":0.5704225352112676,"range":0,"round_values":{"2":0.5704225352112676},"std_sample":null},"second_set/clinical_only/支持/recall":{"available_rounds":1,"expected_rounds":1,"mean":0.38388625592417064,"range":0,"round_values":{"2":0.38388625592417064},"std_sample":null}},"synthetic_only":false}
+{
+  "complete": true,
+  "formal_model_evaluation": true,
+  "limitations": [
+    "Incomplete metrics are provisional; technical and unattempted slots excluded",
+    "Terminal refusal/parse/truncation failures remain zero-scored in denominators",
+    "Round means are unweighted; inspect per-round coverage before comparing",
+    "clinical_findings comparisons apply only to Diagnosis",
+    "Claim text-only control is not a measure of visual gain"
+  ],
+  "model": {
+    "endpoint_id": "cfff-console",
+    "name": "deepseek-v4-flash",
+    "version": null
+  },
+  "results_sha256": "7a146d30bae99ad4388122721f862f274e9e0a4bf22903b5c125e4c3db31a53e",
+  "rounds": {
+    "2": {
+      "complete": true,
+      "coverage": 1.0,
+      "expected": 1377,
+      "first_set": {
+        "Diagnosis": {
+          "modes": {
+            "clinical_findings": {
+              "applicable": true,
+              "complete": true,
+              "coverage": 1.0,
+              "exact_accuracy": 0.9770992366412213,
+              "expected": 131,
+              "format_failure_rate": 0.0,
+              "format_failures": 0,
+              "parsed": 131,
+              "partial_credit": 0.9942748091603053,
+              "recovered_technical_attempts": 0,
+              "refusals": 0,
+              "scored": 131,
+              "technical_failure_rate": 0.0,
+              "technical_failures": 0,
+              "unattempted": 0
+            },
+            "clinical_image": {
+              "applicable": true,
+              "complete": true,
+              "coverage": 1.0,
+              "exact_accuracy": 0.4580152671755725,
+              "expected": 131,
+              "format_failure_rate": 0.0,
+              "format_failures": 0,
+              "parsed": 131,
+              "partial_credit": 0.678117048346056,
+              "recovered_technical_attempts": 0,
+              "refusals": 0,
+              "scored": 131,
+              "technical_failure_rate": 0.0,
+              "technical_failures": 0,
+              "unattempted": 0
+            },
+            "clinical_only": {
+              "applicable": true,
+              "complete": true,
+              "coverage": 1.0,
+              "exact_accuracy": 0.46564885496183206,
+              "expected": 131,
+              "format_failure_rate": 0.007633587786259542,
+              "format_failures": 1,
+              "parsed": 130,
+              "partial_credit": 0.676208651399491,
+              "recovered_technical_attempts": 0,
+              "refusals": 0,
+              "scored": 131,
+              "technical_failure_rate": 0.0,
+              "technical_failures": 0,
+              "unattempted": 0
+            }
+          },
+          "paired": {
+            "findings_gain_pp": {
+              "applicable": true,
+              "expected_pairs": 131,
+              "scored_pairs": 131,
+              "value": 51.14503816793893
+            },
+            "findings_minus_image_pp": {
+              "applicable": true,
+              "expected_pairs": 131,
+              "scored_pairs": 131,
+              "value": 51.908396946564885
+            },
+            "image_gain_pp": {
+              "applicable": true,
+              "expected_pairs": 131,
+              "scored_pairs": 131,
+              "value": -0.7633587786259542
+            }
+          }
+        },
+        "Finding": {
+          "modes": {
+            "clinical_findings": {
+              "applicable": false,
+              "complete": true,
+              "coverage": null,
+              "exact_accuracy": null,
+              "expected": 0,
+              "format_failure_rate": null,
+              "format_failures": 0,
+              "parsed": 0,
+              "partial_credit": null,
+              "recovered_technical_attempts": 0,
+              "refusals": 0,
+              "scored": 0,
+              "technical_failure_rate": null,
+              "technical_failures": 0,
+              "unattempted": 0
+            },
+            "clinical_image": {
+              "applicable": true,
+              "complete": true,
+              "coverage": 1.0,
+              "exact_accuracy": 0.368,
+              "expected": 125,
+              "format_failure_rate": 0.008,
+              "format_failures": 1,
+              "parsed": 124,
+              "partial_credit": 0.64,
+              "recovered_technical_attempts": 1,
+              "refusals": 0,
+              "scored": 125,
+              "technical_failure_rate": 0.0,
+              "technical_failures": 0,
+              "unattempted": 0
+            },
+            "clinical_only": {
+              "applicable": true,
+              "complete": true,
+              "coverage": 1.0,
+              "exact_accuracy": 0.352,
+              "expected": 125,
+              "format_failure_rate": 0.008,
+              "format_failures": 1,
+              "parsed": 124,
+              "partial_credit": 0.6406666666666667,
+              "recovered_technical_attempts": 0,
+              "refusals": 0,
+              "scored": 125,
+              "technical_failure_rate": 0.0,
+              "technical_failures": 0,
+              "unattempted": 0
+            }
+          },
+          "paired": {
+            "findings_gain_pp": {
+              "applicable": false,
+              "expected_pairs": 0,
+              "scored_pairs": 0,
+              "value": null
+            },
+            "findings_minus_image_pp": {
+              "applicable": false,
+              "expected_pairs": 0,
+              "scored_pairs": 0,
+              "value": null
+            },
+            "image_gain_pp": {
+              "applicable": true,
+              "expected_pairs": 125,
+              "scored_pairs": 125,
+              "value": 1.6
+            }
+          }
+        },
+        "Overall": {
+          "modes": {
+            "clinical_findings": {
+              "applicable": false,
+              "complete": true,
+              "coverage": null,
+              "exact_accuracy": null,
+              "expected": 0,
+              "format_failure_rate": null,
+              "format_failures": 0,
+              "parsed": 0,
+              "partial_credit": null,
+              "recovered_technical_attempts": 0,
+              "refusals": 0,
+              "scored": 0,
+              "technical_failure_rate": null,
+              "technical_failures": 0,
+              "unattempted": 0
+            },
+            "clinical_image": {
+              "applicable": true,
+              "complete": true,
+              "coverage": 1.0,
+              "exact_accuracy": 0.4140625,
+              "expected": 256,
+              "format_failure_rate": 0.00390625,
+              "format_failures": 1,
+              "parsed": 255,
+              "partial_credit": 0.6595052083333334,
+              "recovered_technical_attempts": 1,
+              "refusals": 0,
+              "scored": 256,
+              "technical_failure_rate": 0.0,
+              "technical_failures": 0,
+              "unattempted": 0
+            },
+            "clinical_only": {
+              "applicable": true,
+              "complete": true,
+              "coverage": 1.0,
+              "exact_accuracy": 0.41015625,
+              "expected": 256,
+              "format_failure_rate": 0.0078125,
+              "format_failures": 2,
+              "parsed": 254,
+              "partial_credit": 0.6588541666666666,
+              "recovered_technical_attempts": 0,
+              "refusals": 0,
+              "scored": 256,
+              "technical_failure_rate": 0.0,
+              "technical_failures": 0,
+              "unattempted": 0
+            }
+          },
+          "paired": {
+            "findings_gain_pp": {
+              "applicable": false,
+              "expected_pairs": 0,
+              "scored_pairs": 0,
+              "value": null
+            },
+            "findings_minus_image_pp": {
+              "applicable": false,
+              "expected_pairs": 0,
+              "scored_pairs": 0,
+              "value": null
+            },
+            "image_gain_pp": {
+              "applicable": true,
+              "expected_pairs": 256,
+              "scored_pairs": 256,
+              "value": 0.390625
+            }
+          }
+        }
+      },
+      "format_failure_rate": 0.002178649237472767,
+      "format_failures": 3,
+      "parsed": 1374,
+      "recovered_technical_attempts": 1,
+      "refusals": 0,
+      "scored": 1377,
+      "second_set": {
+        "clinical_image": {
+          "accuracy": 0.23978201634877383,
+          "complete": true,
+          "confusion_matrix": {
+            "信息不足": {
+              "invalid": 0,
+              "信息不足": 3,
+              "反驳": 1,
+              "支持": 0
+            },
+            "反驳": {
+              "invalid": 0,
+              "信息不足": 95,
+              "反驳": 1,
+              "支持": 56
+            },
+            "支持": {
+              "invalid": 0,
+              "信息不足": 125,
+              "反驳": 2,
+              "支持": 84
+            }
+          },
+          "coverage": 1.0,
+          "covered_classes": [
+            "支持",
+            "反驳",
+            "信息不足"
+          ],
+          "expected": 367,
+          "format_failure_rate": 0.0,
+          "format_failures": 0,
+          "groups": {
+            "standalone_records": 49,
+            "strata": {
+              "all": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 136,
+                "scored_groups": 136
+              },
+              "labels_2": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 135,
+                "scored_groups": 135
+              },
+              "labels_2_size_2": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 90,
+                "scored_groups": 90
+              },
+              "labels_2_size_3": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 45,
+                "scored_groups": 45
+              },
+              "labels_3": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 1,
+                "scored_groups": 1
+              },
+              "labels_3_size_3": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 1,
+                "scored_groups": 1
+              },
+              "size_2": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 90,
+                "scored_groups": 90
+              },
+              "size_3": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 46,
+                "scored_groups": 46
+              }
+            }
+          },
+          "macro_f1": 0.17262823650488848,
+          "parsed": 367,
+          "per_class": {
+            "信息不足": {
+              "f1": 0.02643171806167401,
+              "precision": 0.013452914798206279,
+              "predicted": 223,
+              "recall": 0.75,
+              "support": 4
+            },
+            "反驳": {
+              "f1": 0.01282051282051282,
+              "precision": 0.25,
+              "predicted": 4,
+              "recall": 0.006578947368421052,
+              "support": 152
+            },
+            "支持": {
+              "f1": 0.47863247863247865,
+              "precision": 0.6,
+              "predicted": 140,
+              "recall": 0.3981042654028436,
+              "support": 211
+            }
+          },
+          "purpose": "core",
+          "recovered_technical_attempts": 0,
+          "refusals": 0,
+          "scored": 367,
+          "technical_failure_rate": 0.0,
+          "technical_failures": 0,
+          "unattempted": 0
+        },
+        "clinical_only": {
+          "accuracy": 0.22888283378746593,
+          "complete": true,
+          "confusion_matrix": {
+            "信息不足": {
+              "invalid": 0,
+              "信息不足": 2,
+              "反驳": 1,
+              "支持": 1
+            },
+            "反驳": {
+              "invalid": 0,
+              "信息不足": 91,
+              "反驳": 1,
+              "支持": 60
+            },
+            "支持": {
+              "invalid": 0,
+              "信息不足": 128,
+              "反驳": 2,
+              "支持": 81
+            }
+          },
+          "coverage": 1.0,
+          "covered_classes": [
+            "支持",
+            "反驳",
+            "信息不足"
+          ],
+          "expected": 367,
+          "format_failure_rate": 0.0,
+          "format_failures": 0,
+          "groups": {
+            "standalone_records": 49,
+            "strata": {
+              "all": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 136,
+                "scored_groups": 136
+              },
+              "labels_2": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 135,
+                "scored_groups": 135
+              },
+              "labels_2_size_2": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 90,
+                "scored_groups": 90
+              },
+              "labels_2_size_3": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 45,
+                "scored_groups": 45
+              },
+              "labels_3": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 1,
+                "scored_groups": 1
+              },
+              "labels_3_size_3": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 1,
+                "scored_groups": 1
+              },
+              "size_2": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 90,
+                "scored_groups": 90
+              },
+              "size_3": {
+                "accuracy": 0.0,
+                "correct_groups": 0,
+                "excluded_incomplete_groups": 0,
+                "expected_groups": 46,
+                "scored_groups": 46
+              }
+            }
+          },
+          "macro_f1": 0.16317393444872197,
+          "parsed": 367,
+          "per_class": {
+            "信息不足": {
+              "f1": 0.017777777777777778,
+              "precision": 0.00904977375565611,
+              "predicted": 221,
+              "recall": 0.5,
+              "support": 4
+            },
+            "反驳": {
+              "f1": 0.01282051282051282,
+              "precision": 0.25,
+              "predicted": 4,
+              "recall": 0.006578947368421052,
+              "support": 152
+            },
+            "支持": {
+              "f1": 0.45892351274787535,
+              "precision": 0.5704225352112676,
+              "predicted": 142,
+              "recall": 0.38388625592417064,
+              "support": 211
+            }
+          },
+          "purpose": "bias_and_leakage_control",
+          "recovered_technical_attempts": 0,
+          "refusals": 0,
+          "scored": 367,
+          "technical_failure_rate": 0.0,
+          "technical_failures": 0,
+          "unattempted": 0
+        }
+      },
+      "technical_failure_rate": 0.0,
+      "technical_failures": 0,
+      "unattempted": 0
+    }
+  },
+  "run_identity_sha256": "ad1b0ed8dde13d1fb630979171824b8a9475bc55e6f12daea31b333fdc1dd4ed",
+  "schema": "benchmark-saved-report",
+  "scoring_catalog_sha256": "7cffa5798f2478aa3e787cb7d67d0ad668225fb125ca86535ab7c92ae2b1b636",
+  "scoring_implementation": {
+    "@code/execution.py": "2c0d92f3e1530ef8f93f4cbd4d2d939a019c670c757a31315eb0839fccbe3497",
+    "@code/metrics.py": "4fb86518d399862f9c01a5731a38236b71ed8b588380ffb9c7e32782a9d8ad6e",
+    "@code/prepare.py": "8c13b8538851eaaecffd4a7b54855d5d8f166c4830f863f84a69155a89acdad9",
+    "@code/state.py": "1ddaf55bdb36f17013f98cd5ba76460a1305a615e28b34ecee13ef161531641b",
+    "@loaded/execution.py": "ad36927231d43b64735cbba92e127e76a0bafec1b0ec0aa43d4445407841d13d",
+    "@loaded/metrics.py": "336d9521904392527a39399bb0aec542e2bf5da8bfb2a20a3442c858bfef8af3",
+    "@loaded/prepare.py": "68d2e5099f5197feabdc1beed6b9f7ae54fd2c4902bc4381daec4621ee8596e5",
+    "@loaded/state.py": "a6f6e92e14d1a971f23c8589ff01bb09af82f569b67059bb525a178ece5f1394"
+  },
+  "summary": {
+    "first_set/Diagnosis/clinical_findings/coverage": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 1.0,
+      "range": 0,
+      "round_values": {
+        "2": 1.0
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_findings/exact_accuracy": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.9770992366412213,
+      "range": 0,
+      "round_values": {
+        "2": 0.9770992366412213
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_findings/format_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_findings/partial_credit": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.9942748091603053,
+      "range": 0,
+      "round_values": {
+        "2": 0.9942748091603053
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_findings/technical_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_image/coverage": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 1.0,
+      "range": 0,
+      "round_values": {
+        "2": 1.0
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_image/exact_accuracy": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.4580152671755725,
+      "range": 0,
+      "round_values": {
+        "2": 0.4580152671755725
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_image/format_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_image/partial_credit": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.678117048346056,
+      "range": 0,
+      "round_values": {
+        "2": 0.678117048346056
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_image/technical_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_only/coverage": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 1.0,
+      "range": 0,
+      "round_values": {
+        "2": 1.0
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_only/exact_accuracy": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.46564885496183206,
+      "range": 0,
+      "round_values": {
+        "2": 0.46564885496183206
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_only/format_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.007633587786259542,
+      "range": 0,
+      "round_values": {
+        "2": 0.007633587786259542
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_only/partial_credit": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.676208651399491,
+      "range": 0,
+      "round_values": {
+        "2": 0.676208651399491
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/clinical_only/technical_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/findings_gain_pp": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 51.14503816793893,
+      "range": 0,
+      "round_values": {
+        "2": 51.14503816793893
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/findings_minus_image_pp": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 51.908396946564885,
+      "range": 0,
+      "round_values": {
+        "2": 51.908396946564885
+      },
+      "std_sample": null
+    },
+    "first_set/Diagnosis/image_gain_pp": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": -0.7633587786259542,
+      "range": 0,
+      "round_values": {
+        "2": -0.7633587786259542
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_findings/coverage": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_findings/exact_accuracy": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_findings/format_failure_rate": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_findings/partial_credit": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_findings/technical_failure_rate": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_image/coverage": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 1.0,
+      "range": 0,
+      "round_values": {
+        "2": 1.0
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_image/exact_accuracy": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.368,
+      "range": 0,
+      "round_values": {
+        "2": 0.368
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_image/format_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.008,
+      "range": 0,
+      "round_values": {
+        "2": 0.008
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_image/partial_credit": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.64,
+      "range": 0,
+      "round_values": {
+        "2": 0.64
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_image/technical_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_only/coverage": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 1.0,
+      "range": 0,
+      "round_values": {
+        "2": 1.0
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_only/exact_accuracy": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.352,
+      "range": 0,
+      "round_values": {
+        "2": 0.352
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_only/format_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.008,
+      "range": 0,
+      "round_values": {
+        "2": 0.008
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_only/partial_credit": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.6406666666666667,
+      "range": 0,
+      "round_values": {
+        "2": 0.6406666666666667
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/clinical_only/technical_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/findings_gain_pp": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/findings_minus_image_pp": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Finding/image_gain_pp": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 1.6,
+      "range": 0,
+      "round_values": {
+        "2": 1.6
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_findings/coverage": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_findings/exact_accuracy": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_findings/format_failure_rate": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_findings/partial_credit": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_findings/technical_failure_rate": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_image/coverage": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 1.0,
+      "range": 0,
+      "round_values": {
+        "2": 1.0
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_image/exact_accuracy": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.4140625,
+      "range": 0,
+      "round_values": {
+        "2": 0.4140625
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_image/format_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.00390625,
+      "range": 0,
+      "round_values": {
+        "2": 0.00390625
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_image/partial_credit": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.6595052083333334,
+      "range": 0,
+      "round_values": {
+        "2": 0.6595052083333334
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_image/technical_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_only/coverage": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 1.0,
+      "range": 0,
+      "round_values": {
+        "2": 1.0
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_only/exact_accuracy": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.41015625,
+      "range": 0,
+      "round_values": {
+        "2": 0.41015625
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_only/format_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0078125,
+      "range": 0,
+      "round_values": {
+        "2": 0.0078125
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_only/partial_credit": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.6588541666666666,
+      "range": 0,
+      "round_values": {
+        "2": 0.6588541666666666
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/clinical_only/technical_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/findings_gain_pp": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/findings_minus_image_pp": {
+      "available_rounds": 0,
+      "expected_rounds": 1,
+      "mean": null,
+      "range": null,
+      "round_values": {
+        "2": null
+      },
+      "std_sample": null
+    },
+    "first_set/Overall/image_gain_pp": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.390625,
+      "range": 0,
+      "round_values": {
+        "2": 0.390625
+      },
+      "std_sample": null
+    },
+    "run/coverage": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 1.0,
+      "range": 0,
+      "round_values": {
+        "2": 1.0
+      },
+      "std_sample": null
+    },
+    "run/format_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.002178649237472767,
+      "range": 0,
+      "round_values": {
+        "2": 0.002178649237472767
+      },
+      "std_sample": null
+    },
+    "run/technical_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/accuracy": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.23978201634877383,
+      "range": 0,
+      "round_values": {
+        "2": 0.23978201634877383
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/coverage": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 1.0,
+      "range": 0,
+      "round_values": {
+        "2": 1.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/format_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/groups/all": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/groups/labels_2": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/groups/labels_2_size_2": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/groups/labels_2_size_3": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/groups/labels_3": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/groups/labels_3_size_3": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/groups/size_2": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/groups/size_3": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/macro_f1": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.17262823650488848,
+      "range": 0,
+      "round_values": {
+        "2": 0.17262823650488848
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/technical_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/信息不足/f1": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.02643171806167401,
+      "range": 0,
+      "round_values": {
+        "2": 0.02643171806167401
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/信息不足/precision": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.013452914798206279,
+      "range": 0,
+      "round_values": {
+        "2": 0.013452914798206279
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/信息不足/recall": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.75,
+      "range": 0,
+      "round_values": {
+        "2": 0.75
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/反驳/f1": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.01282051282051282,
+      "range": 0,
+      "round_values": {
+        "2": 0.01282051282051282
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/反驳/precision": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.25,
+      "range": 0,
+      "round_values": {
+        "2": 0.25
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/反驳/recall": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.006578947368421052,
+      "range": 0,
+      "round_values": {
+        "2": 0.006578947368421052
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/支持/f1": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.47863247863247865,
+      "range": 0,
+      "round_values": {
+        "2": 0.47863247863247865
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/支持/precision": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.6,
+      "range": 0,
+      "round_values": {
+        "2": 0.6
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_image/支持/recall": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.3981042654028436,
+      "range": 0,
+      "round_values": {
+        "2": 0.3981042654028436
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/accuracy": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.22888283378746593,
+      "range": 0,
+      "round_values": {
+        "2": 0.22888283378746593
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/coverage": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 1.0,
+      "range": 0,
+      "round_values": {
+        "2": 1.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/format_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/groups/all": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/groups/labels_2": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/groups/labels_2_size_2": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/groups/labels_2_size_3": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/groups/labels_3": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/groups/labels_3_size_3": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/groups/size_2": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/groups/size_3": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/macro_f1": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.16317393444872197,
+      "range": 0,
+      "round_values": {
+        "2": 0.16317393444872197
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/technical_failure_rate": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.0,
+      "range": 0,
+      "round_values": {
+        "2": 0.0
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/信息不足/f1": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.017777777777777778,
+      "range": 0,
+      "round_values": {
+        "2": 0.017777777777777778
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/信息不足/precision": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.00904977375565611,
+      "range": 0,
+      "round_values": {
+        "2": 0.00904977375565611
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/信息不足/recall": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.5,
+      "range": 0,
+      "round_values": {
+        "2": 0.5
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/反驳/f1": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.01282051282051282,
+      "range": 0,
+      "round_values": {
+        "2": 0.01282051282051282
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/反驳/precision": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.25,
+      "range": 0,
+      "round_values": {
+        "2": 0.25
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/反驳/recall": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.006578947368421052,
+      "range": 0,
+      "round_values": {
+        "2": 0.006578947368421052
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/支持/f1": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.45892351274787535,
+      "range": 0,
+      "round_values": {
+        "2": 0.45892351274787535
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/支持/precision": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.5704225352112676,
+      "range": 0,
+      "round_values": {
+        "2": 0.5704225352112676
+      },
+      "std_sample": null
+    },
+    "second_set/clinical_only/支持/recall": {
+      "available_rounds": 1,
+      "expected_rounds": 1,
+      "mean": 0.38388625592417064,
+      "range": 0,
+      "round_values": {
+        "2": 0.38388625592417064
+      },
+      "std_sample": null
+    }
+  },
+  "synthetic_only": false
+}
