@@ -2,6 +2,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from PIL import Image
+
 from benchmark._core import atomic_json, fingerprint, load_json
 from benchmark.evaluation.state import RunStore
 from openrouter_batch_eval import runner as br
@@ -115,6 +117,56 @@ class BatchRunnerTest(unittest.TestCase):
         atomic_json(id_path, changed)
         with self.assertRaises(ValueError):
             br._collect(client, id_path, self.identity, "batch-1", {self.cid: self.cid})
+
+    def test_smoke_retries_read_only_results_after_completed_becomes_visible(self):
+        smoke_root = self.root / "smoke-root"
+        smoke_root.mkdir()
+        Image.new("RGB", (2, 2), "gray").save(smoke_root / "image.png")
+        (smoke_root / "images").mkdir()
+        (smoke_root / "images/case.png").write_bytes((smoke_root / "image.png").read_bytes())
+        atomic_json(smoke_root / "MANIFEST.json", {"images/case.png": br.tr.sha256(
+            (smoke_root / "images/case.png").read_bytes())})
+        work = SyntheticRun(smoke_root, [item("d")], modes=["clinical_only", "clinical_image"],
+                            repeats=1)
+        work.conditions["inference"] = dict(br.tr.INFERENCE)
+        work.spec = br.metrics.make_scored_spec(
+            work.inputs, first_set=work.first_set, second_set=work.second_set, **work.conditions)
+
+        class DelayedClient:
+            def __init__(self):
+                self.created = 0
+                self.result_calls = 0
+                self.requests = []
+
+            def create_batch(self, payload):
+                self.created += 1
+                self.requests = payload["requests"]
+                return 202, {}, {"id": "batch-smoke", "status": "validating"}
+
+            def get_results(self, batch_id, *, cursor=None, limit=500):
+                self.result_calls += 1
+                if self.result_calls == 1:
+                    return 200, {}, {"data": [], "has_more": False, "next_cursor": None}
+                rows = [{"id": "row", "custom_id": request["custom_id"], "error": None,
+                         "response": {"status_code": 200, "body": {
+                             "model": br.tr.MODEL_ID,
+                             "choices": [{"finish_reason": "stop", "message": {
+                                 "role": "assistant", "content": '{"selected":["A"],"reason":"合成"}'}}]}}}
+                        for request in self.requests]
+                return 200, {}, {"data": rows, "has_more": False, "next_cursor": None}
+
+            def get_batch(self, batch_id):
+                return 200, {}, {"id": "batch-smoke", "status": "completed"}
+
+        client = DelayedClient()
+        result = br.smoke_submit(
+            client, self.root / "smoke-output", work, smoke_root, br.tr.adapter_identity(),
+            poll_interval=0.01, wait_seconds=2, sleep=lambda _: None)
+        self.assertEqual(result["status"], "collected")
+        self.assertEqual(client.created, 1)
+        self.assertEqual(client.result_calls, 2)
+        self.assertEqual({entry["kind"] for entry in result["parsed"]}, {"text", "image"})
+        self.assertTrue((self.root / "smoke-output/smoke_results.json").exists())
 
 
 if __name__ == "__main__":

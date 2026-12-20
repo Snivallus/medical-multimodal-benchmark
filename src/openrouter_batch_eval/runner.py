@@ -331,8 +331,9 @@ def _sync(client, run_dir, data, dataset_root, spec, identity, store, *, deadlin
                 if meta.get("status") in ("failed", "expired", "cancelled"):
                     return {"status": meta["status"], "batch_id": job["batch_id"],
                             "progress": store.progress()}
-                if meta.get("status") == "completed":
-                    raise ValueError("Completed batch returned no result rows")
+                # A completed metadata row can precede the normalized results
+                # artifact becoming readable. Keep the read-only retry loop;
+                # the caller's deadline bounds any eventual-consistency wait.
 
 
 def submit_run(client, output, data, dataset_root, spec, identity):
@@ -426,8 +427,6 @@ def smoke_submit(client, output, data, dataset_root, identity, poll_interval=5.0
                     job = _retain_job_update(job_path, job, meta)
                     if meta.get("status") in ("failed", "expired", "cancelled"):
                         return {"status": meta["status"], "batch_id": job["batch_id"]}
-                    if meta.get("status") == "completed":
-                        raise ValueError("Completed smoke batch returned no result rows")
 
 
 def parser():
