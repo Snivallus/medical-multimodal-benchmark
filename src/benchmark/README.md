@@ -45,12 +45,12 @@ from benchmark.evaluation import (
 )
 ```
 
-- `make_spec(dataset, transport_identity=..., experiment_id=..., model=..., inference=..., git_commit=..., git_dirty=..., repeats=...)` 绑定完整数据、安全任务、模型身份、推理参数、提示词、代码和轮次数. `run(root, dataset, spec, transport, *, management, ...)` 串行调度在线模型，并从持久结果生成汇总.
+- `make_spec(dataset, transport_identity=..., experiment_id=..., model=..., inference=..., git_commit=..., git_dirty=..., repeats=...)` 绑定完整数据、安全任务、模型身份、推理参数、提示词、代码和轮次数. `run(root, dataset, spec, transport, *, management, ...)` 调度在线模型 (默认串行)，并从持久结果生成汇总.
 - `synthesize_spec` / `run_synthetic` 使用固定的 `offline-simulation` 端点和无网络合成响应，只用于机制验证. 报告含 `synthetic_only=true` 和 `formal_model_evaluation=false`; 场景覆盖成功、拒答、格式错误、截断和技术错误.
 - `execute_simulated(root, spec, dataset.inputs.tasks, transport, *, management, pause=..., should_stop=...)` 是带锁的离线执行核心. 它只重试可重试的技术故障; 终态拒答、格式失败和已提交答案不再抽样. 技术失败保留待续槽位，`RunStore` 逐轮写入结果与检查点.
 - `RunStore` 保存 `run_manifest.json` 和每轮 `results.json`. `run_manifest.json` 绑定规范身份的 SHA-256、管理参数历史和进度; 调整管理参数不改变身份，请求、模型、参数、提示词、数据或代码变化必须创建新身份目录.
 - `parse_response(Response(...), "first_set" | "second_set")` 严格解析完整 JSON. `Response` 有 `content`、`finish_reason` 和 `refused`. `ChatTransport` 只发一次显式 HTTPS Chat Completions 请求 (明文 HTTP 需显式允许)，不跟随代理或重定向，也不把错误响应正文写入日志. `ServiceError` 表示不可重试的协议或服务错误，`RetryableError` 表示可重试错误.
-- `management` 只接受正整数 `workers` (当前串行调度固定为 $1$)、`retries` (每次调用的最大尝试数) 和 `timeout_s`.
+- `management` 只接受正整数 `workers`、`retries` (每次调用的最大尝试数) 和 `timeout_s`. 生产 `run()` 默认 `workers=1` 保持串行调度; `workers>1` 时使用有界并发请求，但主线程仍是 `RunStore` 的唯一写者，响应解析、终态不可重抽、技术失败续评和检查点语义不变. 离线 `execute_simulated()` 仍为串行执行.
 
 在线入口示例 (真实调用前须获授权并确认服务环境):
 
@@ -58,7 +58,8 @@ from benchmark.evaluation import (
 python -m benchmark.evaluation.runner \
   --dataset benchmark --manifest-sha256 <哈希> --output .tmp/eval-run \
   --experiment-id example --set first_set --repeats 3 \
-  --base-url https://服务.主机/v1 --model 模型名 --endpoint-id 非秘密端点标识
+  --base-url https://服务.主机/v1 --model 模型名 --endpoint-id 非秘密端点标识 \
+  --workers 1
 ```
 
 `--validate-only` 只做数据与身份验证，不读凭据，不联网. `--help` 列出全部参数、密钥环境变量 (默认 `CFFF_API_KEY`) 和停止文件入口. 合成 CLI 默认只写指定的 `--output`; `--scenario mixed` 必含技术失败待续，退出码 $2$ 表示不完整，不代表模型成绩.

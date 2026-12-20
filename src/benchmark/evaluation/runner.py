@@ -2,6 +2,8 @@
 
 import argparse
 import copy
+from collections import deque
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait as wait_futures
 import os
 from pathlib import Path
 import subprocess
@@ -38,11 +40,115 @@ def validate_binding(dataset, spec, transport_identity):
         {**ex.implementation_hashes(), **binding(transport_identity)}.items()), "Production binding changed")
 
 
+def _pause_after(attempt):
+    return min(60, 2 ** min(attempt, 6))
+
+
+def _run_pending_serial(store, tasks, repeat, transport, spec, settings, *,
+                        should_stop, pause, continue_on_service_error):
+    for key in store.pending(repeat):
+        for attempt in range(settings["retries"]):
+            if should_stop():
+                return True
+            try:
+                response = transport(store.messages(tasks[key], repeat),
+                    model=dict(spec["model"]), inference=dict(spec["inference"]),
+                    timeout_s=settings["timeout_s"])
+            except (ex.RetryableError, TimeoutError, ConnectionError):
+                store.record(repeat, key, "technical_error")
+                if attempt + 1 < settings["retries"]:
+                    pause(_pause_after(attempt))
+                continue
+            except tr.ServiceError:
+                # Count every attempted call, even when retrying automatically
+                # would be inappropriate. Resume keeps this failure history.
+                store.record(repeat, key, "technical_error")
+                if continue_on_service_error:
+                    break
+                raise
+            status, prediction = ex.parse_response(response, tasks[key].task)
+            store.record(repeat, key, status, prediction)
+            break
+    return False
+
+
+def _run_pending_concurrent(store, tasks, repeat, transport, spec, settings, *,
+                            should_stop, pause, continue_on_service_error):
+    """Run one round with bounded in-flight calls and one writer for RunStore.
+
+    Worker threads only perform the transport call.  The calling thread parses
+    envelopes, owns retry scheduling, and is the sole caller of store.record.
+    This keeps terminal answers, technical retries and checkpoints on the same
+    persistence path as the serial scheduler.  On a stop or fatal error, already
+    in-flight responses are drained and persisted before returning or raising.
+    """
+    pending = store.pending(repeat)
+    if not pending:
+        return False
+    ready = deque((key, 1) for key in pending)
+    in_flight = {}
+    fatal = None
+    stopped = False
+    workers = settings["workers"]
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        while True:
+            if fatal is None and not stopped:
+                while ready and len(in_flight) < workers:
+                    if should_stop():
+                        stopped = True
+                        break
+                    key, attempt = ready.popleft()
+                    future = executor.submit(
+                        transport, store.messages(tasks[key], repeat), model=dict(spec["model"]),
+                        inference=dict(spec["inference"]), timeout_s=settings["timeout_s"])
+                    in_flight[future] = (key, attempt)
+            if in_flight:
+                done, _ = wait_futures(in_flight, return_when=FIRST_COMPLETED)
+            else:
+                if stopped or fatal is not None or not ready:
+                    break
+                continue
+            for future in done:
+                key, attempt = in_flight.pop(future)
+                try:
+                    response = future.result()
+                except (ex.RetryableError, TimeoutError, ConnectionError):
+                    store.record(repeat, key, "technical_error")
+                    if fatal is None and not stopped and attempt < settings["retries"]:
+                        if should_stop():
+                            stopped = True
+                        else:
+                            pause(_pause_after(attempt - 1))
+                            if should_stop():
+                                stopped = True
+                            else:
+                                ready.append((key, attempt + 1))
+                except tr.ServiceError as exc:
+                    store.record(repeat, key, "technical_error")
+                    if not continue_on_service_error and fatal is None:
+                        fatal = exc
+                except Exception as exc:
+                    if fatal is None:
+                        fatal = exc
+                else:
+                    try:
+                        status, prediction = ex.parse_response(response, tasks[key].task)
+                        store.record(repeat, key, status, prediction)
+                    except Exception as exc:
+                        if fatal is None:
+                            fatal = exc
+    if fatal is not None:
+        raise fatal
+    return stopped
+
+
 def run(root, dataset, spec, transport, *, management,
         should_stop=lambda: False, pause=time.sleep, continue_on_service_error=False):
-    """Serial production scheduling using the same locks/parser/store/scorer.
+    """Production scheduling with optional bounded concurrency.
 
     Separate from execute_simulated to keep its offline-only endpoint invariant.
+    The caller remains the sole writer to the RunStore; worker threads only call
+    the transport.  workers=1 keeps the original serial path.
     No IDs, repeats, gold, provenance or previous answers reach the adapter.
     """
     spec = copy.deepcopy(spec)
@@ -60,32 +166,16 @@ def run(root, dataset, spec, transport, *, management,
         tasks = {t.key: t for t in dataset.inputs.tasks}
         stopped = False
         for repeat in range(1, spec["repeats"] + 1):
-            for key in store.pending(repeat):
-                for attempt in range(settings["retries"]):
-                    if should_stop():
-                        stopped = True
-                        break
-                    try:
-                        response = transport(store.messages(tasks[key], repeat),
-                            model=dict(spec["model"]), inference=dict(spec["inference"]),
-                            timeout_s=settings["timeout_s"])
-                    except (ex.RetryableError, TimeoutError, ConnectionError):
-                        store.record(repeat, key, "technical_error")
-                        if attempt + 1 < settings["retries"]:
-                            pause(min(60, 2 ** min(attempt, 6)))
-                        continue
-                    except tr.ServiceError:
-                        # Count every attempted call, even when retrying automatically
-                        # would be inappropriate. Resume keeps this failure history.
-                        store.record(repeat, key, "technical_error")
-                        if continue_on_service_error:
-                            break
-                        raise
-                    status, prediction = ex.parse_response(response, tasks[key].task)
-                    store.record(repeat, key, status, prediction)
-                    break
-                if stopped:
-                    break
+            if settings["workers"] == 1:
+                stopped = _run_pending_serial(
+                    store, tasks, repeat, transport, spec, settings,
+                    should_stop=should_stop, pause=pause,
+                    continue_on_service_error=continue_on_service_error)
+            else:
+                stopped = _run_pending_concurrent(
+                    store, tasks, repeat, transport, spec, settings,
+                    should_stop=should_stop, pause=pause,
+                    continue_on_service_error=continue_on_service_error)
             if stopped:
                 break
         validate_binding(dataset, spec, transport.identity)
@@ -112,6 +202,8 @@ def parser():
     result.add_argument("--max-tokens", type=int, default=128)
     result.add_argument("--seed", type=int, default=0)
     result.add_argument("--max-pixels", type=int)
+    result.add_argument("--workers", type=int, default=1,
+                        help="bounded concurrent requests; 1 keeps serial scheduling")
     result.add_argument("--retries", type=int, default=3, help="maximum attempts including first")
     result.add_argument("--timeout-s", type=int, default=30)
     result.add_argument("--stop-file", action="append", type=Path, default=[])
@@ -126,7 +218,7 @@ def parser():
     result.add_argument("--accept-response-model", action="append", default=[],
                         help="additional provider response-model alias to accept (recorded in run identity)")
     result.add_argument("--continue-on-service-error", action="store_true",
-                        help="record a non-retryable per-task ServiceError and continue the serial run")
+                        help="record a non-retryable per-task ServiceError and continue the run")
     result.add_argument("--validate-only", action="store_true", help="validate inputs and identity without credentials/network")
     return result
 
@@ -154,7 +246,8 @@ def main(argv=None):
                          inference={"temperature": args.temperature, "top_p": args.top_p,
                                     "max_tokens": args.max_tokens, "seed": args.seed},
                          repeats=args.repeats, **offline.git_state())
-        settings = rt.management_settings({"workers": 1, "retries": args.retries, "timeout_s": args.timeout_s})
+        settings = rt.management_settings({"workers": args.workers, "retries": args.retries,
+                                           "timeout_s": args.timeout_s})
         if args.validate_only:
             print(rt.canonical({"status": "validated_only", "run_identity_sha256": rt.fingerprint(spec),
                                 "tasks": len(spec["tasks"]), "repeats": spec["repeats"]}))

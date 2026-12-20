@@ -24,7 +24,7 @@
 │   │   ├── reporting/
 │   │   └── records/
 │   ├── crawler/           # 按来源索引重抓原始证据
-│   └── local_vlm_eval/    # 本地 vLLM 顺序托管与评测入口
+│   └── local_vlm_eval/    # 本地 vLLM 多模型托管、并发与评测入口
 ├── tests/
 │   ├── benchmark/         # 数据、执行、报告与发布测试
 │   ├── crawler/           # 抓取器测试
@@ -44,4 +44,4 @@
 | [记录说明](evaluation_results/README.md) | 正式评测的批次结构、结果与报告格式、发布规则 |
 | [源码说明](src/benchmark/README.md) | 环境与测试、数据加载与校验、评测执行、离线报告及记录发布 |
 | [爬虫说明](src/crawler/README.md) | 原始网页与图片的重抓规则、安全边界和输出结构 |
-| [本地 VLM 说明](src/local_vlm_eval/README.md) | 本地 vLLM 环境、顺序托管、推理参数及入库命令 |
+| [本地 VLM 说明](src/local_vlm_eval/README.md) | 本地 vLLM 环境、八模型注册、顺序托管、并发、推理参数及入库命令 |

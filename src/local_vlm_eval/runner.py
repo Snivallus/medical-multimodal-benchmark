@@ -16,20 +16,49 @@ import urllib.error
 import urllib.request
 
 from benchmark._core import canonical
+from local_vlm_eval.model_sources import MODEL_SOURCES
 
 
 MODELS = {
-    "qwen3-vl-8b-instruct": {
-        "directory": "qwen3-vl-8b-instruct", "port": 8000, "trust_remote_code": False,
+    "gemma-4-e4b": {
+        "directory": "gemma-4-e4b", "port": 8003, "trust_remote_code": False,
         "max_model_len": 40960, "max_tokens": 16384, "max_pixels": None,
+        "reasoning_parser": None, "mm_limits": {"image": 4, "video": 0, "audio": 0},
+    },
+    "qwen3-vl-8b": {
+        "directory": "qwen3-vl-8b", "port": 8000, "trust_remote_code": False,
+        "max_model_len": 40960, "max_tokens": 16384, "max_pixels": None,
+        "reasoning_parser": None, "mm_limits": {"image": 4, "video": 0},
     },
     "internvl3.5-8b": {
         "directory": "internvl3.5-8b", "port": 8001, "trust_remote_code": True,
         "max_model_len": 40960, "max_tokens": 16384, "max_pixels": None,
+        "reasoning_parser": None, "mm_limits": {"image": 4, "video": 0},
     },
     "glm-4.1v-9b-thinking": {
         "directory": "glm-4.1v-9b-thinking", "port": 8002, "trust_remote_code": False,
         "max_model_len": 40960, "max_tokens": 16384, "max_pixels": 2500000,
+        "reasoning_parser": "glm45", "mm_limits": {"image": 4, "video": 0},
+    },
+    "glm-4.6v-flash": {
+        "directory": "glm-4.6v-flash", "port": 8004, "trust_remote_code": False,
+        "max_model_len": 40960, "max_tokens": 16384, "max_pixels": None,
+        "reasoning_parser": "glm45", "mm_limits": {"image": 4, "video": 0},
+    },
+    "internvl3.5-20b-a4b": {
+        "directory": "internvl3.5-20b-a4b", "port": 8005, "trust_remote_code": False,
+        "max_model_len": 40960, "max_tokens": 16384, "max_pixels": None,
+        "reasoning_parser": None, "mm_limits": {"image": 4, "video": 0},
+    },
+    "gemma-4-26b-a4b": {
+        "directory": "gemma-4-26b-a4b", "port": 8006, "trust_remote_code": False,
+        "max_model_len": 40960, "max_tokens": 16384, "max_pixels": None,
+        "reasoning_parser": None, "mm_limits": {"image": 4, "video": 0, "audio": 0},
+    },
+    "qwen3-vl-30b-a3b": {
+        "directory": "qwen3-vl-30b-a3b", "port": 8007, "trust_remote_code": False,
+        "max_model_len": 40960, "max_tokens": 16384, "max_pixels": None,
+        "reasoning_parser": None, "mm_limits": {"image": 4, "video": 0},
     },
 }
 DEFAULT_MODELS = ",".join(MODELS)
@@ -105,10 +134,13 @@ def server_command(name, model_path, args):
         "--served-model-name", name, "--host", "127.0.0.1", "--port", str(spec["port"]),
         "--dtype", "bfloat16", "--max-model-len", str(model_len),
         "--gpu-memory-utilization", str(args.gpu_memory_utilization),
-        "--limit-mm-per-prompt", '{"image": 4, "video": 0}', "--disable-log-requests",
+        "--limit-mm-per-prompt", json.dumps(spec["mm_limits"], separators=(",", ":")),
+        "--disable-log-requests",
     ]
     if spec["trust_remote_code"]:
         command.append("--trust-remote-code")
+    if spec["reasoning_parser"]:
+        command += ["--reasoning-parser", spec["reasoning_parser"]]
     if args.max_num_seqs is not None:
         command += ["--max-num-seqs", str(args.max_num_seqs)]
     if args.tensor_parallel_size > 1:
@@ -191,6 +223,7 @@ def client_command(name, args, port):
     spec = MODELS[name]
     experiment = "local-vlm-" + name.replace(".", "-")
     max_pixels = args.max_pixels if args.max_pixels is not None else spec["max_pixels"]
+    source = MODEL_SOURCES[name]
     command = [
         sys.executable, "-m", "benchmark.evaluation.runner",
         "--dataset", str(Path(args.dataset).resolve()),
@@ -201,8 +234,10 @@ def client_command(name, args, port):
         "--temperature", str(args.temperature), "--top-p", str(args.top_p),
         "--seed", str(args.seed), "--max-tokens", str(args.max_tokens),
         "--base-url", f"http://127.0.0.1:{port}/v1", "--model", name,
-        "--model-version", name, "--endpoint-id", f"local-vllm-{name}",
+        "--model-version", name,
+        "--endpoint-id", f"local-vllm-{name}-{source['revision'][:12]}",
         "--api-key-env", "LOCAL_VLM_API_KEY", "--allow-insecure-http",
+        "--workers", str(args.workers),
         "--retries", str(args.retries), "--timeout-s", str(args.timeout_s),
     ]
     if max_pixels is not None:
@@ -258,9 +293,11 @@ def run_models(args):
     for label, value in (("max model len", args.max_model_len), ("max num seqs", args.max_num_seqs),
                          ("max tokens", args.max_tokens), ("retries", args.retries),
                          ("timeout", args.timeout_s), ("server start timeout", args.server_start_timeout),
-                         ("repeats", args.repeats)):
+                         ("repeats", args.repeats), ("workers", args.workers)):
         if value is not None and value < 1:
             raise ValueError(f"{label} must be positive")
+    if args.max_num_seqs is not None and args.max_num_seqs < args.workers:
+        raise ValueError("max num seqs must be at least workers")
     if args.max_pixels is not None and args.max_pixels < 1:
         raise ValueError("max pixels must be positive")
     if args.temperature < 0 or not 0 < args.top_p <= 1:
@@ -297,10 +334,11 @@ def parser():
     result.add_argument("--dataset", default="benchmark")
     result.add_argument("--manifest-sha256", required=True)
     result.add_argument("--output", default=".tmp/local_vlm_eval")
-    result.add_argument("--model-root", default=os.environ.get("MEDBENCH_MODELS", "models/medbench"))
+    result.add_argument("--model-root", default=os.environ.get("MEDBENCH_MODELS", "models"))
     result.add_argument("--vllm-python", default=os.environ.get("MEDBENCH_VLLM_PYTHON") or sys.executable)
     result.add_argument("--gpus", default="0")
     result.add_argument("--tensor-parallel-size", type=int, default=1)
+    result.add_argument("--workers", type=int, default=1, help="bounded concurrent benchmark requests")
     result.add_argument("--max-tokens", type=int, default=16384)
     result.add_argument("--max-pixels", type=int)
     result.add_argument("--temperature", type=float, default=0)

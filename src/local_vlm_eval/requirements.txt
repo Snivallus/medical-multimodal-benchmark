@@ -1,11 +1,14 @@
-# Optional GPU environment for python -m local_vlm_eval.
-#
-# This is separate from the benchmark package dependencies. The control process
-# runs in the project environment; --vllm-python points at an environment with:
-vllm==0.11.2
-torch==2.9.0
-torchvision==0.24.0
-transformers==4.57.6
+# Model-serving environment for the eight registered local VLM slugs.
+# Python 3.12; control-side dependencies remain in the project environment.
+vllm==0.35.0
+torch==2.14.0
+torchvision==0.29.2
+torchaudio==2.11.1
+transformers==5.25.1
 
-# requests and Pillow are already direct dependencies of this project.
-# Do not inherit base-image torch or flash-attn builds into this environment.
+# Exact versions resolved by vLLM 0.35.0 in this environment.
+flashinfer-python==0.7.6.post1
+triton==3.8.0
+
+# The legacy /data/venvs/medbench-vllm environment (vLLM 0.11.2 / Torch 2.9 /
+# Transformers 4.57.6) is retained separately and is not sufficient for Gemma 4.

@@ -1,33 +1,86 @@
-# `local_vlm_eval`: 本地 vLLM 顺序评测
+# `local_vlm_eval`: 本地 vLLM 多模型评测
 
-独立的可选入口，为本机 GPU 上的一个或多个小型 VLM 逐个启动 vLLM 服务，再调用当前 `benchmark.evaluation.runner` 完成评测. 它只负责服务、参数和运行目录，评测题面、评分与报告均来自 `benchmark`，不恢复旧 v5 的 JSONL 格式.
+独立的可选入口，为本机 GPU 上的八个正式 VLM 逐个启动 vLLM 服务，再调用当前 `benchmark.evaluation.runner` 完成评测. 它只负责服务、参数和运行目录，评测题面、评分与报告均来自 `benchmark`，不恢复旧 v5 的 JSONL 格式. 同一模型的请求可在有界并发下进入 vLLM 的连续批处理路径；不同模型仍按顺序各启一个服务.
 
 ## 环境
 
-运行控制与评测客户端的环境需安装本项目及其基础依赖. vLLM 放在单独环境，旧基线为 Python 3.12、`vllm==0.11.2`、`torch==2.9.0`、`torchvision==0.24.0`、`transformers==4.57.6`，见 [requirements.txt](requirements.txt). 不要把该环境的 Torch 或 `flash-attn` 混入基础环境.
+控制端与模型服务端分离，二者都使用 Python 3.12：
 
-默认模型根目录是 `models/medbench`，每个模型使用同名的子目录:
+- 控制端示例：`/data/venvs/medbench-control`，只安装项目及 `requests==2.34.2`、`beautifulsoup4==4.15.0`、`Pillow==12.3.0`，不安装 Torch 或 vLLM. 该环境以 `-e . --no-deps --ignore-requires-python` 安装本项目，以兼容本机已验证的 Python 3.12；项目元数据中的 Python 3.13 限制未改动.
+- 模型服务端示例：`/data/venvs/medbench-vllm-0.35`，使用当前八模型验证过的 `vllm==0.35.0`、`torch==2.14.0`、`torchvision==0.29.2`、`transformers==5.25.1` 组合，其余精确版本见 [requirements.txt](requirements.txt). 旧的 `/data/venvs/medbench-vllm`（vLLM 0.11.2 / Torch 2.9）原样保留，不能用于 Gemma 4 等新模型.
+- 不要把模型服务端的 Torch 或 `flash-attn` 混入控制端环境.
 
-- `qwen3-vl-8b-instruct`
-- `internvl3.5-8b`
-- `glm-4.1v-9b-thinking`
+本机正式运行记录的环境为 NVIDIA driver `580.178.04`、CUDA 13.0、Python 3.12.16、`vllm==0.35.0`、`torch==2.14.0+cu130`、`torchvision==0.29.2+cu132`、`transformers==5.25.1`、`torchaudio==2.11.1`、`flashinfer-python==0.7.6.post1`、`triton==3.8.0`. GPU 5 不参与正式运行；其余 GPU 每次启动前重新检查.
+
+运行命令要分别指向两个解释器：控制端执行 `python -m local_vlm_eval`，`--vllm-python` 指向模型服务端解释器. 启动后会在 `/v1/models` 核对模型名；服务始终以 `--model` / `--served-model-name` / 客户端 `--model-version` 同一个 slug 对外提供，避免响应模型校验失败.
+
+## 模型与本地权重
+
+注册表只包含以下八个正式 slug，顺序即正式执行优先级：
+
+| slug | 官方 Hugging Face repo | revision | 架构 |
+| --- | --- | --- | --- |
+| `gemma-4-e4b` | `google/gemma-4-E4B-it` | `4ecc2ba63bcac23ba4a767fc87025b1450f84c9c` | Dense，4.5B effective / 8B total |
+| `qwen3-vl-8b` | `Qwen/Qwen3-VL-8B-Instruct` | `0c351dd01ed87e9c1b53cbc748cba10e6187ff3b` | Dense，8B |
+| `internvl3.5-8b` | `OpenGVLab/InternVL3_5-8B-Instruct` | `27506812aa9914804018996329e895977ee2d0c8` | Dense，约 8.5B |
+| `glm-4.1v-9b-thinking` | `zai-org/GLM-4.1V-9B-Thinking` | `3c1471e51dc811b589d4d12b1c1c7c1c941267c2` | Dense，9B |
+| `glm-4.6v-flash` | `zai-org/GLM-4.6V-Flash` | `411bb4d77144a3f03accbf4b780f5acb8b7cde4e` | Dense，9B |
+| `internvl3.5-20b-a4b` | `OpenGVLab/InternVL3_5-GPT-OSS-20B-A4B-Preview-HF` | `49b11e8d5e9d4c822de52dee190f95c988009559` | MoE，21.2B total，A4B |
+| `gemma-4-26b-a4b` | `google/gemma-4-26B-A4B-it` | `4d7ae4984b7db7de8f8457170b3f1a419ee76d52` | MoE，26B total，A4B |
+| `qwen3-vl-30b-a3b` | `Qwen/Qwen3-VL-30B-A3B-Instruct` | `9c4b90e1e4ba969fd3b5378b57d966d725f1b86c` | MoE，30.8B total，A3B |
+
+repo 与 revision 单独保存在 [model_sources.py](model_sources.py)，不混入 served-model-name. 默认模型根目录是 `models`，项目内 `models` 指向真实权重根 `/data/models/medbench`，实际路径为 `/data/models/medbench/<slug>/`. `qwen3-vl-8b` 复用已核验的 `qwen3-vl-8b-instruct` 权重快照（目录软链接）；旧 `qwen3-vl-8b-instruct` 不再是正式注册 slug. 旧 `InternVL3_5-8B` 权重保留在 `/data/models/medbench/internvl3.5-8b-legacy/`，不注册为正式模型；正式 `internvl3.5-8b` 使用 `-Instruct` revision.
+
+`--endpoint-id` 记录固定 revision 的前 12 位：
+
+```text
+local-vllm-<slug>-<revision[:12]>
+```
+
+这样模型 revision 变化会使运行身份失效，而报告中的模型名仍是 slug. 完整 repo、revision、本地路径、权重文件校验值和服务环境记录在运行文档、媒体目录中的下载清单及运行期 sidecar 中；正式运行的 sidecar 写在运行身份目录下的 `local_vllm_service.json`，并保留在 `.tmp` 工作输出中.
 
 ## 运行
 
-在仓库根目录执行，`--vllm-python` 指向安装了上述依赖且能启动 `vllm serve` 的解释器:
+在仓库根目录执行：
 
 ```sh
 python -m local_vlm_eval \
-  --models qwen3-vl-8b-instruct,internvl3.5-8b,glm-4.1v-9b-thinking \
-  --manifest-sha256 <已接受的数据包摘要> \
-  --gpus 0,1 --tensor-parallel-size 2 \
-  --vllm-python /path/to/vllm-env/bin/python \
-  --model-root /path/to/models/medbench \
+  --models gemma-4-e4b \
+  --manifest-sha256 2501c30536dc6972047f3e347d7ec20b987082b2cabfee8ebae6e210f45eec15 \
+  --gpus 0 --tensor-parallel-size 1 \
+  --workers 16 --max-num-seqs 32 --timeout-s 1800 \
+  --vllm-python /data/venvs/medbench-vllm-0.35/bin/python \
+  --model-root models \
   --output .tmp/local_vlm_eval
 ```
 
-`--gpus` 的数量必须等于 `--tensor-parallel-size`; 同一组 GPU 顺序复用给每个模型，一次只运行一个模型服务. `--models` 可用逗号分隔多个模型，也可只指定一个模型. 启动前检查权重，服务就绪后通过 `/v1/models` 核对模型名; 无论完成或失败都会停止本轮服务. 默认读取完整当前基准两套题，三轮、`temperature=0`、`top_p=1`、`seed=0`、`max_tokens=16384`，每请求超时 $600$ s、最多尝试 $3$ 次.
+`--gpus` 的数量必须等于 `--tensor-parallel-size`；同一组 GPU 顺序复用给每个模型，一次只运行一个模型服务. `--models` 可用逗号分隔多个模型，也可只指定一个模型. 服务就绪后通过 `/v1/models` 核对模型名；无论完成或失败都会停止本轮服务. 默认读取完整当前基准两套题，三轮、`temperature=0`、`top_p=1`、`seed=0`、`max_tokens=16384`，每请求超时默认 600 s、最多尝试 3 次.
 
-仅 `glm-4.1v-9b-thinking` 默认将图像缩至至多 $2500000$ 像素; 可用 `--max-pixels` 显式覆盖. `--max-model-len`、`--max-num-seqs`、`--gpu-memory-utilization`、`--enforce-eager`、`--vllm-python` 和模型根目录用于适配实际 GPU 机器. `--help` 列出完整选项.
+### 并发
 
-后台工作状态在 `--output` 下，由 `.gitignore` 排除; 日志位于其 `_logs/` 目录. 同一命令可从中断或技术失败处续评. 三轮完成后，终端会打印本次运行身份目录; 再运行 `benchmark.records.publish`，指定 `--channel local_vlm --run <该目录>`，即可写入 [evaluation_results](../../evaluation_results/README.md). 发布要求运行身份记录的 Git 工作树干净且三轮完整，试跑或不完整结果不会自动入库.
+- 生产 `benchmark.evaluation.runner` 的 `--workers` 默认仍为 `1`，保持原有严格串行路径.
+- `--workers > 1` 时使用有界线程池并发请求，让 vLLM 真正进行连续批处理. 工作线程只调用 transport；调用线程是 `RunStore` 的唯一写者，负责解析、重试调度和检查点写入.
+- 拒答、格式失败、截断和已成功答案仍是终态，不重抽；可重试技术故障按原语义记录并续评；停止时不再派发新请求，但已发出的请求完成并入库.
+- `local_vlm_eval` 把 `--workers` 传给客户端. `--max-num-seqs` 是 vLLM 的服务端上限；显式设置时必须不小于 `--workers`.
+- 并发路径有独立测试，覆盖并发上限、主线程单写者、终态不可重抽、技术失败续评与停止行为.
+
+### 模型条件
+
+- `max_model_len` 默认 40960；只有 `glm-4.1v-9b-thinking` 默认 `max_pixels=2500000`，新模型不照搬.
+- 只有两个 GLM 模型默认启用 vLLM `glm45` reasoning parser，把 `<think>` 内容分离到 `reasoning_content`；题面、图像和严格 `parse_response` 不变.
+- Gemma 4 的 `--limit-mm-per-prompt` 显式关闭 video 与 audio，只保留图像输入的能力.
+- `internvl3.5-8b` 的 GitHub 格式权重需要 `--trust-remote-code`；`internvl3.5-20b-a4b` 的 HF 格式不需要. `internvl3.5-20b-a4b` 使用 MoE 权重，不因 A4B 激活参数而排在小 Dense 之前.
+- 新模型使用 `bfloat16`，不做量化. GPU 5 不作为正式 GPU；每次启动前重新检查 `nvidia-smi`.
+
+## 正式运行与发布
+
+正式运行前必须先提交所有会进入运行身份的代码并确认工作树干净. 建议先用 `--validate-only` 或最小服务探测，再启动正式三轮. 正式运行使用 `--workers 16 --max-num-seqs 32 --timeout-s 1800 --retries 3`，并在客户端启用 `--continue-on-service-error`，使协议/服务错误保留为待续的技术失败而不中断其余槽位；不完整运行不发布. 每个模型完整三轮后，终端会打印运行身份目录；再执行：
+
+```sh
+python -m benchmark.records.publish \
+  --dataset benchmark \
+  --manifest-sha256 2501c30536dc6972047f3e347d7ec20b987082b2cabfee8ebae6e210f45eec15 \
+  --run <运行身份目录> --channel local_vlm
+```
+
+发布工具只接受完整三轮、非合成、`git.dirty=false` 的运行，并自动追加 `batch_n`；已有批次不会覆盖. 不完整运行留在 `.tmp/`，不要手工改 `results.json` 或 `report.json`.
